@@ -13,14 +13,15 @@ import {
 } from './util.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.2.1';
+const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
 
 const cfg = {
   port: Number(process.env.PORT || 8080),
   host: process.env.HOST || '0.0.0.0',
   dataDir: process.env.DATA_DIR || path.join(__dirname, '..', 'data'),
   publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
-  trustProxy: process.env.TRUST_PROXY === '1',
+  // Number of reverse proxies in front of this server (0 = none). "1" keeps working as before.
+  trustProxy: Math.max(0, Math.min(5, Number.parseInt(process.env.TRUST_PROXY || '0', 10) || 0)),
   stunUrls: (process.env.STUN_URLS ?? 'stun:stun.l.google.com:19302').split(',').map((s) => s.trim()).filter(Boolean),
   turnUrls: (process.env.TURN_URLS || '').split(',').map((s) => s.trim()).filter(Boolean),
   turnSecret: process.env.TURN_SECRET || '',
@@ -90,15 +91,19 @@ if (needsSetup()) {
 /* ------------------------------------------------------------------ */
 function clientIp(req) {
   if (cfg.trustProxy) {
-    const xff = req.headers['x-forwarded-for'];
-    if (xff) return String(xff).split(',')[0].trim();
+    // Each trusted proxy appends the address it saw, so count from the right: anything further
+    // left was supplied by the client and cannot be trusted.
+    const hops = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (hops.length) return hops[Math.max(0, hops.length - cfg.trustProxy)];
   }
   return req.socket.remoteAddress || 'unknown';
 }
 
 function isSecure(req) {
   if (req.socket.encrypted) return true;
-  return cfg.trustProxy && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+  if (!cfg.trustProxy) return false;
+  const protos = String(req.headers['x-forwarded-proto'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return protos[Math.max(0, protos.length - cfg.trustProxy)] === 'https';
 }
 
 function expectedOrigins(req) {
@@ -119,7 +124,11 @@ function parseCookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie || '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    const raw = part.slice(i + 1).trim();
+    let value;
+    try { value = decodeURIComponent(raw); } catch { value = raw; } // malformed %-sequence: never throw
+    out[part.slice(0, i).trim()] = value;
   }
   return out;
 }
@@ -392,7 +401,8 @@ const SECURITY_HEADERS = {
 };
 
 function serveStatic(req, res, url) {
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { return send(res, 400, { error: 'bad_request' }); }
   if (rel === '/') rel = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, { error: 'forbidden' });
@@ -606,7 +616,7 @@ function handleViewerMessage(viewer, msg) {
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
 
-server.on('upgrade', (req, socket, head) => {
+function onUpgrade(req, socket, head) {
   let url;
   try {
     url = new URL(req.url, 'http://localhost');
@@ -685,6 +695,15 @@ server.on('upgrade', (req, socket, head) => {
   } else {
     deny('400 Bad Request');
   }
+}
+
+server.on('upgrade', (req, socket, head) => {
+  try {
+    onUpgrade(req, socket, head);
+  } catch (e) {
+    console.error('upgrade failed:', e);
+    socket.destroy();
+  }
 });
 
 function attach(ws, conn, handler, onClose) {
@@ -734,6 +753,10 @@ server.listen(cfg.port, cfg.host, () => {
   console.log(`Shackle server ${VERSION} listening on http://${cfg.host}:${cfg.port}`);
   if (!cfg.turnUrls.length) console.log('Note: no TURN relay configured. Connections across strict NATs may fail (see README).');
 });
+
+// Last resort: a bug in one request must never take every session down with it.
+process.on('uncaughtException', (e) => console.error('uncaught exception:', e));
+process.on('unhandledRejection', (e) => console.error('unhandled rejection:', e));
 
 function shutdown() {
   for (const ws of wss.clients) ws.close(1001, 'server shutting down');

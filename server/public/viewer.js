@@ -1,6 +1,6 @@
 // Remote session viewer: WebRTC peer, end-to-end password proof, input capture, clipboard, files.
 import {
-  PROTO_VERSION, FILE_CHUNK, MAX_FILE_BYTES, deriveKey, fingerprintOf, makeProof, sameProof,
+  PROTO_VERSION, FILE_CHUNK, MAX_FILE_BYTES, deriveKey, validKdf, fingerprintOf, makeProof, sameProof,
   normalizeSupportPassword,
 } from './proto.js';
 import { attachTouch, IS_TOUCH } from './touch.js';
@@ -226,6 +226,9 @@ class Session {
     switch (msg.t) {
       case 'challenge': {
         if (msg.v !== PROTO_VERSION) return this.finish('This host app is a different version. Update the host or the server.');
+        if (!validKdf(msg.salt, msg.iter)) {
+          return this.finish('Security check failed: the remote computer asked for a weaker password check than Shackle allows. The session was stopped.');
+        }
         if (this.password == null) {
           this.status('Waiting for password…');
           this.password = await this.opts.askPassword(this.authError || null);
@@ -263,8 +266,10 @@ class Session {
       case 'screens':
         return this.setScreens(msg.screens, msg.current);
       case 'clip':
+        if (!this.authed) return;
         return this.onRemoteClipboard(String(msg.text || ''));
       case 'file-result':
+        if (!this.authed) return;
         this.toast(msg.ok ? `Saved on the remote computer: ${msg.savedAs}` : `File transfer failed: ${msg.error}`, !msg.ok);
         return;
       case 'pull-result':
@@ -495,6 +500,7 @@ class Session {
   }
 
   onFileData(data) {
+    if (!this.authed) return; // nothing from the remote side is acted on before it proved its identity
     if (typeof data === 'string') {
       const msg = JSON.parse(data);
       if (msg.t === 'start') {

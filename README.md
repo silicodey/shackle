@@ -98,7 +98,7 @@ Server settings (environment variables):
 | `PORT`, `HOST` | `8080`, `0.0.0.0` | Listen address |
 | `DATA_DIR` | `server/data` | Database location |
 | `PUBLIC_URL` | none | Public address, e.g. `https://remote.example.com` |
-| `TRUST_PROXY` | off | Set to `1` behind a reverse proxy |
+| `TRUST_PROXY` | `0` (off) | Number of reverse proxies in front of the server (`1` for Caddy or a single managed proxy). The client address is taken that many entries from the right of `X-Forwarded-For` |
 | `STUN_URLS` | Google public STUN | Comma-separated; empty string disables |
 | `TURN_URLS`, `TURN_SECRET` | none | Your coturn relay and its shared secret |
 

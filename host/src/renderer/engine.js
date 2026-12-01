@@ -117,6 +117,7 @@ async function onServer(msg) {
 /* ───────────── session setup ───────────── */
 async function onRequest(msg) {
   const reject = (reason) => send({ type: 'session-response', sessionId: msg.sessionId, accept: false, reason });
+  if (msg.kind !== 'unattended' && msg.kind !== 'support') return reject('setup_failed');
   if (session || requestPending) return reject('busy');
   requestPending = true;
   try {

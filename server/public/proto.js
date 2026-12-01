@@ -7,6 +7,12 @@
 
 export const PROTO_VERSION = 1;
 export const PBKDF2_ITERATIONS = 200_000;
+// A server cannot be trusted to choose the key-derivation cost: refuse anything weaker than ours.
+export const MAX_ITERATIONS = 2_000_000;
+export function validKdf(saltB64, iter) {
+  if (!Number.isInteger(iter) || iter < PBKDF2_ITERATIONS || iter > MAX_ITERATIONS) return false;
+  try { return unb64(saltB64).length >= 16; } catch { return false; }
+}
 export const FILE_CHUNK = 16 * 1024;
 export const MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024;
 
