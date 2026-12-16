@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">
+  <title>Shackle</title>
+  <path id="link" d="M58 3H29a15 15 0 0 0-10.6 4.4L6.5 19.3A12.13 12.13 0 0 0 15 40h6l11-11H16a1 1 0 0 1-.7-1.7L27.6 15a4 4 0 0 1 2.8-1H47Z"/>
+  <use href="#link" transform="rotate(180 32 32)"/>
+</svg>
