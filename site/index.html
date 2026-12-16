@@ -4,228 +4,296 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Shackle: free, open-source remote desktop</title>
-  <meta name="description" content="Control another computer, or let someone help with yours. Free and open source for Windows and Mac. No account, no time limits.">
-  <meta property="og:title" content="Shackle: free, open-source remote desktop">
-  <meta property="og:description" content="Control another computer, or let someone help with yours. Free and open source for Windows and Mac.">
+  <meta name="theme-color" content="#030509">
+  <title>Shackle — Free, open-source remote desktop for Windows and Mac</title>
+  <meta name="description" content="Access a Windows PC or Mac from any device. Encrypted remote support with no account or time limits. Free, open source and self-hostable.">
+  <meta property="og:title" content="Shackle — Your desktop. Anywhere.">
+  <meta property="og:description" content="Free, open-source remote desktop for Windows and Mac. No account needed for support. No time limits.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://shackle.silicode.co/">
   <meta property="og:site_name" content="Shackle">
   <meta property="og:image" content="https://shackle.silicode.co/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Shackle. Two computers. One screen. Free, open-source remote desktop for Windows and Mac.">
+  <meta property="og:image:alt" content="Shackle. Your desktop. Anywhere. Free, open-source remote desktop for Windows and Mac.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://shackle.silicode.co/og.png">
   <link rel="icon" href="/icon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" as="font" href="/vendor/inter.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <script defer src="/vendor/gsap.min.js"></script>
+  <script defer src="/vendor/lenis.min.js"></script>
+  <script defer src="/site.js"></script>
+  <script defer src="/analytics.js"></script>
 </head>
-<body>
-  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-
-  <header class="top">
-    <div class="top-inner">
-      <a class="brand" href="/"><img src="/mark.svg" alt="" width="28" height="28">Shackle</a>
-      <nav aria-label="Main">
-        <a class="nav-opt" href="#how">How it works</a>
-        <a class="nav-opt" href="#features">Features</a>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header">
+    <div class="bar wrap">
+      <a class="brand" href="#top" aria-label="Shackle home"><img src="/mark.svg" width="32" height="32" alt="">Shackle</a>
+      <nav id="nav" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
         <a href="#security">Security</a>
-        <a class="nav-opt" href="#self-host">Self-host</a>
-        <a class="gh" href="https://github.com/silicodey/shackle">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.300 1.400-4.300-2.500-6-3m12 5v-3.500c0-1 .1-1.400-.5-2 2.800-.3 5.500-1.400 5.500-6a4.600 4.600 0 0 0-1.300-3.200 4.200 4.200 0 0 0-.1-3.200s-1.100-.3-3.500 1.300a12.300 12.300 0 0 0-6.200 0C6.500 2.800 5.400 3.100 5.400 3.100a4.200 4.200 0 0 0-.1 3.200A4.600 4.600 0 0 0 4 9.500c0 4.600 2.700 5.700 5.500 6-.6.600-.6 1.200-.5 2V21"/></svg>
-          <span>Source code</span>
-        </a>
+        <a href="#self-host">Self-host</a>
+        <a class="mobile-only" href="#download">Downloads</a>
       </nav>
+      <div class="header-actions">
+        <a class="github" href="https://github.com/silicodey/shackle" aria-label="Shackle on GitHub">
+          <svg aria-hidden="true"><use href="/icons.svg#github"/></svg><span>GitHub</span>
+        </a>
+        <a class="button web" href="https://shackle.onrender.com/connect.html">Open web app <svg aria-hidden="true"><use href="/icons.svg#arrow-up-right"/></svg></a>
+        <button type="button" id="toggle-nav" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+          <svg aria-hidden="true"><use href="/icons.svg#menu"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main>
-    <section class="hero">
-      <p class="tag reveal"><span class="pulse"></span>Free and open source<span class="tag-x"> · Windows &amp; Mac</span></p>
-      <h1 class="reveal">Two computers.<br><em>One screen.</em></h1>
-      <p class="lede reveal">Control another computer, or let someone you trust help with yours. No account, no time limits, no licence nagging.</p>
-
-      <div class="download reveal" id="download">
-        <a class="btn primary dl-main" id="dl-main" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Setup-Windows.exe">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 19.500h14"/></svg>
-          <span class="dl-label" id="dl-label">Download for Windows</span>
+  <main id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="intro">
+        <a class="release" href="https://github.com/silicodey/shackle/releases/latest">
+          <i class="dot"></i> Free &amp; open source <span>Latest release</span>
+          <svg aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg>
         </a>
-        <p class="alt" id="dl-alt">
-          Also for
-          <a data-os="win" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Setup-Windows.exe">Windows</a>,
-          <a data-os="mac-arm" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Mac-arm64.dmg">Mac (Apple chip)</a> and
-          <a data-os="mac-intel" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Mac-x64.dmg">Mac (Intel)</a>.
-          <a href="https://github.com/silicodey/shackle/releases/latest/download/SHA256SUMS.txt">Checksums</a>
-        </p>
+        <h1 id="headline">Your desktop.<br><em>Anywhere.</em></h1>
+        <p class="lead">Control a PC or Mac from any device.<br> End-to-end encrypted. <span>No account. No time limits.</span></p>
+        <div class="actions">
+          <div class="split primary">
+            <a href="#download" class="get-app" data-platform="win">
+              <svg aria-hidden="true"><use href="/icons.svg#windows"/></svg>
+              <span>Download for Windows</span>
+            </a>
+            <details class="platforms">
+              <summary aria-label="Other downloads"><svg aria-hidden="true"><use href="/icons.svg#chevron-down"/></svg></summary>
+              <div class="choices">
+                <a href="#download" data-platform="win"><svg aria-hidden="true"><use href="/icons.svg#windows"/></svg>Windows <span>x64</span></a>
+                <a href="#download" data-platform="mac-arm"><svg aria-hidden="true"><use href="/icons.svg#apple"/></svg>macOS <span>Apple silicon</span></a>
+                <a href="#download" data-platform="mac-intel"><svg aria-hidden="true"><use href="/icons.svg#apple"/></svg>macOS <span>Intel</span></a>
+                <a href="#download"><svg aria-hidden="true"><use href="/icons.svg#download"/></svg>All downloads</a>
+              </div>
+            </details>
+          </div>
+          <a class="button demo-link" href="#how">
+            <svg aria-hidden="true"><use href="/icons.svg#circle-play"/></svg>See how it works
+          </a>
+        </div>
       </div>
 
-      <ul class="chips reveal" aria-label="At a glance">
-        <li>No account needed</li>
-        <li>No session limits</li>
-        <li>Encrypted peer to peer</li>
-        <li>MIT licence</li>
-      </ul>
-
-      <!-- Security limits: shown in full, directly under the download link, on purpose. -->
-      <section class="limits reveal" id="security" aria-labelledby="limits-title">
-        <div class="limits-head">
-          <svg class="limits-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.500 19.500h17L12 3Z"/><path d="M12 10v4m0 3h.01"/></svg>
-          <div>
-            <h2 id="limits-title">Read this before you install</h2>
-            <p class="limits-lede">Shackle is new. We would rather tell you its limits than have you find them.</p>
+      <div class="orbit" role="img" aria-label="An encrypted link between your device and a remote computer across the Earth">
+        <img class="earth" src="/earth.webp" alt="" width="2172" height="724" fetchpriority="high">
+        <div class="connection" aria-hidden="true">
+          <!-- Magic UI Animated Beam, adapted to a responsive SVG with a GSAP gradient. -->
+          <svg class="beam" viewBox="0 0 1000 160" preserveAspectRatio="none" fill="none">
+            <defs>
+              <linearGradient id="beam-light" gradientUnits="userSpaceOnUse" x1="120" x2="320">
+                <stop stop-color="#639aff" stop-opacity="0"/>
+                <stop offset=".85" stop-color="#80caff"/>
+                <stop offset=".96" stop-color="white"/>
+                <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+              </linearGradient>
+              <path id="arc" d="M0 160Q500 -160 1000 160" vector-effect="non-scaling-stroke"/>
+            </defs>
+            <use href="#arc" stroke="#559eff" stroke-opacity=".7"/>
+            <use href="#arc" stroke="url(#beam-light)" stroke-width="2"/>
+          </svg>
+          <div class="lock"><svg><use href="/icons.svg#lock-keyhole"/></svg></div>
+          <div class="pin local">
+            <span><svg><use href="/icons.svg#laptop"/></svg>Your device</span>
+          </div>
+          <div class="pin remote">
+            <span><svg><use href="/icons.svg#monitor"/></svg>Remote PC</span>
           </div>
         </div>
-        <ul>
-          <li><b>Whoever you let in has full control.</b> They see your screen and can open your files, your email and your banking. Scammers use remote-control tools of every brand to steal money. Never give your ID and password to someone who contacted you first, whatever they say they are from.</li>
-          <li><b>The installers are not code-signed.</b> Windows shows "unknown publisher" and macOS blocks the first launch. That also means your computer cannot confirm the download came from us. Download only from this page and compare the file with the published checksums if you can.</li>
-          <li><b>No independent security audit yet.</b> The code has been reviewed and tested by its authors only. It is open source so anyone can inspect it.</li>
-          <li><b>The connection server sees who connects to whom.</b> Screen, keyboard and files travel encrypted between the two computers and are not readable by the server. The server does see IP addresses, IDs and connection times.</li>
-          <li><b>A compromised server could attack the password check.</b> If someone took over the server and intercepted a connection attempt, they could try to guess that session's password offline. Passwords are random and change after every session, which limits this, but it is not yet mathematically ruled out.</li>
-          <li><b>Files you receive are not scanned.</b> Treat a file sent through Shackle like any download.</li>
-          <li><b>This is an early preview on a small free server.</b> The first connection can take a minute, and on some mobile or company networks it will not connect at all.</li>
-        </ul>
-        <p class="limits-foot">What we do to reduce misuse: you approve every connection on screen, after the caller has already proven they know your password. A banner showing who is connected stays on top for the whole session. Passwords are single use. Settings that would let someone back in later are locked while anyone is connected. The app always shows its icon in the system tray while it is running. <a href="https://github.com/silicodey/shackle/blob/main/SECURITY.md">Full security notes</a></p>
-      </section>
+      </div>
     </section>
 
-    <figure class="shot reveal" id="shot">
-      <div class="window">
-        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Shackle</span></div>
-        <img src="/app.png" alt="The Shackle window: your ID and password on the left, a box for your partner's ID on the right" width="940" height="620" loading="lazy">
-      </div>
-      <div class="float float-a" aria-hidden="true">
-        <span class="dot"></span>
-        <div><b>Allow connection?</b><small>You approve every session</small></div>
-      </div>
-      <div class="float float-b" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-        <div><b>Encrypted</b><small>Computer to computer</small></div>
-      </div>
-    </figure>
+    <div class="wrap" id="consent-slot"></div>
 
-    <section class="section" aria-labelledby="ways-title">
-      <p class="eyebrow reveal">Three ways to connect</p>
-      <h2 class="section-title reveal" id="ways-title">Help someone, or reach your own machines</h2>
-      <div class="cards">
-        <article class="card spot reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="9" height="7" rx="1.500"/><rect x="13" y="13" width="9" height="7" rx="1.500"/><path d="M6.500 11v3.500a2 2 0 0 0 2 2H13M17.500 13V9.500a2 2 0 0 0-2-2H11"/></svg></div>
-          <h3>App to app</h3>
-          <p>Both people install Shackle. Type the other computer's ID, then its password. The other person clicks Allow. No account needed.</p>
+    <section id="how" class="section wrap" aria-labelledby="how-title">
+      <div class="reveal">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">Remote support <em>in three steps.</em></h2>
+      </div>
+      <div class="walkthrough reveal">
+        <ol class="steps">
+          <li>
+            <h3><button type="button" aria-pressed="true" aria-controls="example"><span>01</span>Open Shackle</button></h3>
+            <p>Install Shackle on the computer that needs help. It shows a nine-digit ID and a one-time password.</p>
+          </li>
+          <li>
+            <h3><button type="button" aria-pressed="false" aria-controls="example"><span>02</span>Invite someone you trust</button></h3>
+            <p>Share both codes privately. Your helper enters them in the Shackle app or <a href="https://shackle.onrender.com/connect.html">in a browser</a>, even on a phone.</p>
+          </li>
+          <li>
+            <h3><button type="button" aria-pressed="false" aria-controls="example"><span>03</span>Choose Allow</button></h3>
+            <p>Check who’s asking before giving them full control. End the session anytime from the banner on your screen. Both codes then change.</p>
+          </li>
+        </ol>
+        <div class="stage" id="example">
+          <div class="sample" aria-hidden="true">
+            <div class="titlebar">
+              <img src="/mark.svg" width="20" height="20" alt="">Shackle
+              <span>Session preview</span>
+            </div>
+            <div class="scene">
+              <strong>Allow remote control</strong>
+              <small>Your ID</small><div class="field">482 731 695<svg><use href="/icons.svg#copy"/></svg></div>
+              <small>One-time password</small><div class="field">••••••••<svg><use href="/icons.svg#refresh-cw"/></svg></div>
+            </div>
+            <div class="scene" hidden>
+              <strong>Connect to a computer</strong>
+              <small>Partner ID</small><div class="field"><span>482 731 695</span></div>
+              <small>Password</small><div class="field"><span>••••••••</span></div>
+            </div>
+            <div class="scene" hidden>
+              <strong>Allow connection?</strong>
+              <p>Computer <b>307 156 284</b> wants to see your screen and use your mouse and keyboard.</p>
+              <div class="decision"><span>Decline</span><span>Allow</span></div>
+            </div>
+          </div>
+          <button id="play" type="button" hidden><svg aria-hidden="true"><use href="/icons.svg#circle-play"/></svg><span>Play walkthrough</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section wrap" aria-labelledby="features-title">
+      <div class="reveal">
+        <p class="eyebrow">Features</p>
+        <h2 id="features-title">Like sitting <em>at your desk.</em></h2>
+      </div>
+      <div class="features">
+        <article class="panel reveal">
+          <div class="feature-art displays" aria-hidden="true">
+            <div class="screen back"></div>
+            <div class="screen front"><svg><use href="/icons.svg#mouse-pointer-2"/></svg></div>
+          </div>
+          <h3>Every monitor</h3>
+          <p>Switch monitors, go full screen and use your mouse and keyboard. Adjust picture quality when the connection slows down.</p>
         </article>
-        <article class="card spot reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="2"/></svg></div>
+        <article class="panel reveal">
+          <div class="feature-art transfer" aria-hidden="true">
+            <svg><use href="/icons.svg#folder"/></svg>
+            <div><svg><use href="/icons.svg#arrow-left-right"/></svg></div>
+            <svg><use href="/icons.svg#folder"/></svg>
+          </div>
+          <h3>Files and clipboard</h3>
+          <p>Copy text on one computer and paste it on the other. Send files up to 2 GB in either direction during a session.</p>
+        </article>
+        <article class="panel reveal">
+          <div class="feature-art keys" aria-hidden="true">
+            <div><svg><use href="/icons.svg#key-round"/></svg></div>
+          </div>
           <h3>Unattended access</h3>
-          <p>Install the host on your own computer, sign it in to your account once and set an access password. It appears under "Your computers" in the web client whenever it is on.</p>
-        </article>
-        <article class="card spot reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9c0 1.600.4 3.100 1.200 4.400L3 21l4.600-1.200A9 9 0 0 0 12 21Z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg></div>
-          <h3>Support session</h3>
-          <p>The other person reads you their 9-digit ID and one-time password and gets an Allow or Decline prompt. The ID and password change after every session.</p>
+          <p>Link your own computer to an account and set an access password. Trust a browser to reconnect in one click while you’re signed in on that computer.</p>
         </article>
       </div>
     </section>
 
-    <section class="section" id="how" aria-labelledby="how-title">
-      <p class="eyebrow reveal">How it works</p>
-      <h2 class="section-title reveal" id="how-title">The server introduces.<br>The computers talk.</h2>
-      <p class="section-lede reveal">The Shackle server only sets up the connection. Screen, keyboard and files then travel directly between the two computers over encrypted WebRTC, through your own relay only when a direct path is impossible.</p>
-      <div class="diagram reveal" role="img" aria-label="Diagram: your computer and the remote computer both contact the Shackle server, then connect to each other directly and encrypted">
-        <svg viewBox="0 0 760 300" aria-hidden="true">
-          <path class="d-signal" d="M150 166 C 230 166, 290 70, 380 70"/>
-          <path class="d-signal" d="M610 166 C 530 166, 470 70, 380 70"/>
-          <path class="d-p2p" d="M206 210 L 554 210"/>
-          <circle class="d-packet" r="5"><animateMotion dur="3.200s" repeatCount="indefinite" path="M206 210 L 554 210"/></circle>
-          <circle class="d-packet" r="5"><animateMotion dur="3.200s" begin="1.600s" repeatCount="indefinite" path="M554 210 L 206 210"/></circle>
-          <circle class="d-ping" r="4"><animateMotion dur="2.400s" repeatCount="indefinite" path="M150 166 C 230 166, 290 70, 380 70"/></circle>
-          <circle class="d-ping" r="4"><animateMotion dur="2.400s" begin="1.200s" repeatCount="indefinite" path="M610 166 C 530 166, 470 70, 380 70"/></circle>
-          <g class="d-node d-server" transform="translate(380 70)">
-            <rect x="-96" y="-36" width="192" height="72" rx="16"/>
-            <text y="-4">Shackle server</text>
-            <text class="d-sub" y="17">never sees screen or input</text>
-          </g>
-          <g class="d-node" transform="translate(110 210)">
-            <rect x="-96" y="-44" width="192" height="88" rx="16"/>
-            <text y="-6">You</text>
-            <text class="d-sub" y="15">browser or Shackle app</text>
-          </g>
-          <g class="d-node" transform="translate(650 210)">
-            <rect x="-96" y="-44" width="192" height="88" rx="16"/>
-            <text y="-6">Remote computer</text>
-            <text class="d-sub" y="15">Shackle host app</text>
-          </g>
-          <g class="d-label" transform="translate(380 262)"><rect x="-150" y="-15" width="300" height="30" rx="15"/><text y="5">WebRTC · encrypted · peer to peer</text></g>
-        </svg>
+    <section id="security" class="section wrap columns" aria-labelledby="security-title">
+      <div class="reveal">
+        <p class="eyebrow">Security</p>
+        <h2 id="security-title">What stays<br> <em>between you.</em></h2>
+        <p class="description">Shackle sets up the connection. Your screen, input and files travel over encrypted WebRTC, directly when possible. If you use a TURN relay, the traffic stays encrypted.</p>
+        <a class="text-link" href="https://github.com/silicodey/shackle/blob/main/SECURITY.md">Read the security notes <svg aria-hidden="true"><use href="/icons.svg#arrow-up-right"/></svg></a>
+      </div>
+      <div class="policies reveal">
+        <details open>
+          <summary><svg aria-hidden="true"><use href="/icons.svg#shield-check"/></svg>Who can take control?</summary>
+          <p>For support, the host checks the password before asking you to approve the caller’s ID. A banner shows who’s connected, with an End button. Shackle locks settings for future access during the session.</p>
+          <p>Anyone you approve gets full control, including access to files and accounts. Never share codes with someone who contacted you first. Unattended access is a separate option for your own devices.</p>
+        </details>
+        <details>
+          <summary><svg aria-hidden="true"><use href="/icons.svg#server"/></svg>What can the server see?</summary>
+          <p>The server sees IP addresses, IDs and connection times. It can’t read your screen, input or files. A compromised server could intercept a password proof and try to guess that password offline.</p>
+        </details>
+        <details>
+          <summary><svg aria-hidden="true"><use href="/icons.svg#file-text"/></svg>What happens to files and copied text?</summary>
+          <p>Clipboard text from the controlled computer is shared with the helper during a session. Shackle doesn’t scan received files. Only open files you trust.</p>
+        </details>
+        <details>
+          <summary><svg aria-hidden="true"><use href="/icons.svg#shield-alert"/></svg>What are the current limits?</summary>
+          <p>Shackle is an early release. The authors have tested the code, but it hasn’t had an independent security audit. The installers are unsigned. Check the published file hashes before installing.</p>
+          <p>First connections on the public server can take a minute. Some mobile or corporate networks require a relay. Lock screens, sign-in screens and Windows administrator prompts are out of reach.</p>
+        </details>
       </div>
     </section>
 
-    <section class="section" id="features" aria-labelledby="features-title">
-      <p class="eyebrow reveal">During a session</p>
-      <h2 class="section-title reveal" id="features-title">Everything you need to actually help</h2>
-      <ul class="features">
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><b>Live screen</b><span>See the remote desktop as it happens.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 7-6 2-2 6z"/></svg><b>Mouse and keyboard</b><span>Full control, with system-key capture in full screen.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="9" height="7" rx="1.500"/><rect x="13" y="5" width="9" height="7" rx="1.500"/><path d="M6 16h12M9 19h6"/></svg><b>Monitor switching</b><span>Jump between screens on multi-monitor setups.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><b>Quality presets</b><span>Trade sharpness for speed on slow connections.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg><b>Clipboard both ways</b><span>Copy on one computer, paste on the other.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6m0 0-2.500 2.500M12 12l2.500 2.500"/></svg><b>File transfer</b><span>Both directions, up to 2 GB.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><b>Full screen</b><span>Work on the remote computer as if you were there.</span></li>
-        <li class="spot reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.500 3.400 8.300 8 9 4.600-.7 8-4.500 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><b>Always visible</b><span>A banner on the host shows who is connected, with an End button.</span></li>
-      </ul>
-    </section>
-
-    <section class="section" aria-labelledby="steps-title">
-      <p class="eyebrow reveal">Get started</p>
-      <h2 class="section-title reveal" id="steps-title">Connected in three steps</h2>
-      <ol class="steps">
-        <li class="reveal"><span>1</span><h3>Both install Shackle</h3><p>Open it. Each computer gets its own ID and a one-time password.</p></li>
-        <li class="reveal"><span>2</span><h3>Share ID and password</h3><p>The person being helped reads theirs out. The helper types them in.</p></li>
-        <li class="reveal"><span>3</span><h3>Click Allow</h3><p>Nothing happens until the person at the computer approves. They can end it at any moment.</p></li>
-      </ol>
-    </section>
-
-    <section class="facts" aria-label="Why Shackle">
-      <div class="reveal"><h3>Free, for any use</h3><p>No account, no session limits, no "commercial use suspected" pop-ups.</p></div>
-      <div class="reveal"><h3>Open source</h3><p>MIT licensed. Read it, change it, or run your own server.</p></div>
-      <div class="reveal"><h3>Direct and encrypted</h3><p>The two computers talk to each other, not through us.</p></div>
-    </section>
-
-    <section class="section selfhost" id="self-host" aria-labelledby="self-title">
-      <div class="selfhost-copy">
-        <p class="eyebrow reveal">Self-host</p>
-        <h2 class="section-title reveal" id="self-title">Run your own server</h2>
-        <p class="section-lede reveal">One Docker Compose file brings up the Shackle server, automatic HTTPS and a TURN relay for strict networks. Then reach your computers from any browser.</p>
-        <p class="reveal"><a class="text-link" href="https://github.com/silicodey/shackle#run-the-server">Server setup guide <span aria-hidden="true">→</span></a></p>
+    <section id="self-host" class="section wrap columns" aria-labelledby="self-title">
+      <div class="reveal">
+        <p class="eyebrow">Self-host</p>
+        <h2 id="self-title">Your server.<br> <em>Your rules.</em></h2>
+        <p class="description">Run the connection server, automatic HTTPS and a TURN relay on your own infrastructure with Docker Compose. Shackle is free for personal and commercial use under the MIT licence.</p>
+        <a class="text-link" href="https://github.com/silicodey/shackle#run-the-server">Server setup guide <svg aria-hidden="true"><use href="/icons.svg#arrow-up-right"/></svg></a>
       </div>
       <div class="terminal reveal">
-        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>~/shackle</span></div>
-<pre><code><span class="c"># fill in DOMAIN, PUBLIC_IP, TURN_SECRET</span>
-<span class="p">$</span> cp .env.example .env
-<span class="p">$</span> docker compose up -d
-<span class="p">$</span> docker compose logs shackle
-<span class="c"># shows the one-time setup code</span></code></pre>
+        <div class="titlebar">
+          <svg aria-hidden="true"><use href="/icons.svg#terminal"/></svg> ~/shackle
+          <button id="copy-code" hidden type="button"><svg aria-hidden="true"><use href="/icons.svg#copy"/></svg><span aria-live="polite">Copy</span></button>
+        </div>
+<pre><code><span># In the Shackle repository</span>
+cp -n .env.example .env
+
+<span># Set DOMAIN, PUBLIC_IP and TURN_SECRET</span>
+<span># in .env before starting the server</span>
+docker compose up -d
+
+<span># Get your one-time setup code</span>
+docker compose logs shackle</code></pre>
       </div>
     </section>
 
-    <section class="final reveal" aria-labelledby="final-title">
-      <h2 id="final-title">Ready when you are.</h2>
-      <p>Free for Windows and Mac. Read the limits above before you install.</p>
-      <a class="btn primary dl-main" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Setup-Windows.exe">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.500-4.500M12 15l4.500-4.500M5 19.500h14"/></svg>
-        <span class="dl-label">Download for Windows</span>
-      </a>
+    <section id="download" class="section" aria-labelledby="download-title">
+      <div class="wrap reveal">
+        <img src="/mark.svg" width="53" height="53" alt="">
+        <h2 id="download-title">Get Shackle.</h2>
+        <p class="description">Install on the computer you want to control.</p>
+        <div class="downloads">
+          <a class="button dl-main" data-os="win" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Setup-Windows.exe">
+            <svg aria-hidden="true"><use href="/icons.svg#windows"/></svg>Windows
+          </a>
+          <a class="button dl-main" data-os="mac-arm" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Mac-arm64.dmg">
+            <svg aria-hidden="true"><use href="/icons.svg#apple"/></svg>Mac · Apple silicon
+          </a>
+          <a class="button dl-main" data-os="mac-intel" href="https://github.com/silicodey/shackle/releases/latest/download/Shackle-Mac-x64.dmg">
+            <svg aria-hidden="true"><use href="/icons.svg#apple"/></svg>Mac · Intel
+          </a>
+        </div>
+        <div class="notice">
+          <h3><svg aria-hidden="true"><use href="/icons.svg#shield-alert"/></svg>Before you install</h3>
+          <p><b>Only give access to someone you trust.</b> They can open your files, email and banking. Never give codes to someone who contacted you first.</p>
+          <p>The installers are unsigned. Windows may show “Unknown publisher” and macOS may block first launch. <a href="https://github.com/silicodey/shackle/releases/latest/download/SHA256SUMS.txt">Check the SHA-256 hashes</a> before opening the file.</p>
+          <p>Shackle hasn’t had an independent security audit. <a href="#security">Review the security limits</a> or read the <a href="https://github.com/silicodey/shackle#first-launch">first launch guide</a>.</p>
+        </div>
+      </div>
     </section>
   </main>
 
+  <dialog id="installer" aria-labelledby="installer-title" data-lenis-prevent>
+    <button class="close" aria-label="Close" type="button"><svg aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
+    <h2 id="installer-title">Shackle for Windows</h2>
+    <a id="dl-main" class="button primary" href="#download"><svg aria-hidden="true"><use href="/icons.svg#download"/></svg><span>Download installer</span></a>
+  </dialog>
+
   <footer class="foot">
-    <div class="foot-inner">
-      <div class="foot-brand"><img src="/mark.svg" alt="" width="34" height="34">SHACKLE</div>
-      <p>Free, open-source remote desktop, made by <a href="https://silicode.co">Silicode</a>. Custom software, data &amp; analytics and automation, engineered in Prishtina since 2015.</p>
-      <p class="copy">&copy; 2026 Silicode. MIT licence. <span id="analytics-settings-wrap">This page counts visits with Google Analytics only if you allow it; the app has no tracking. <button type="button" class="linkish" id="analytics-settings">Change analytics choice</button></span></p>
+    <div class="wrap">
+      <div class="foot-main">
+        <a class="brand" href="#top"><img src="/mark.svg" width="28" height="28" alt="">Shackle</a>
+        <a href="https://shackle.onrender.com/connect.html">Web app</a>
+        <a href="https://github.com/silicodey/shackle">GitHub</a>
+        <a href="https://github.com/silicodey/shackle/blob/main/SECURITY.md">Security notes</a>
+        <a href="https://github.com/silicodey/shackle/blob/main/LICENSE">MIT licence</a>
+        <a href="#top" aria-label="Back to top"><svg aria-hidden="true"><use href="/icons.svg#arrow-up"/></svg></a>
+      </div>
+      <div class="foot-meta">
+        <p>&copy; 2026 <a href="https://silicode.co">Silicode</a> · Made in Prishtina</p>
+        <span id="analytics-settings-wrap"><button type="button" id="analytics-settings">Analytics preferences</button></span>
+      </div>
+      <div id="analytics-choice"></div>
     </div>
-    <div class="foot-band"><svg class="glyph" viewBox="0 0 319 121" aria-hidden="true"><rect x="55" y="0" width="11" height="11"/><rect x="66" y="0" width="11" height="11"/><rect x="77" y="0" width="11" height="11"/><rect x="176" y="0" width="11" height="11"/><rect x="187" y="0" width="11" height="11"/><rect x="198" y="0" width="11" height="11"/><rect x="231" y="0" width="11" height="11"/><rect x="242" y="0" width="11" height="11"/><rect x="253" y="0" width="11" height="11"/><rect x="44" y="11" width="11" height="11"/><rect x="55" y="11" width="11" height="11"/><rect x="66" y="11" width="11" height="11"/><rect x="176" y="11" width="11" height="11"/><rect x="187" y="11" width="11" height="11"/><rect x="198" y="11" width="11" height="11"/><rect x="242" y="11" width="11" height="11"/><rect x="253" y="11" width="11" height="11"/><rect x="264" y="11" width="11" height="11"/><rect x="33" y="22" width="11" height="11"/><rect x="44" y="22" width="11" height="11"/><rect x="55" y="22" width="11" height="11"/><rect x="165" y="22" width="11" height="11"/><rect x="176" y="22" width="11" height="11"/><rect x="187" y="22" width="11" height="11"/><rect x="253" y="22" width="11" height="11"/><rect x="264" y="22" width="11" height="11"/><rect x="275" y="22" width="11" height="11"/><rect x="22" y="33" width="11" height="11"/><rect x="33" y="33" width="11" height="11"/><rect x="44" y="33" width="11" height="11"/><rect x="154" y="33" width="11" height="11"/><rect x="165" y="33" width="11" height="11"/><rect x="176" y="33" width="11" height="11"/><rect x="264" y="33" width="11" height="11"/><rect x="275" y="33" width="11" height="11"/><rect x="286" y="33" width="11" height="11"/><rect x="11" y="44" width="11" height="11"/><rect x="22" y="44" width="11" height="11"/><rect x="33" y="44" width="11" height="11"/><rect x="154" y="44" width="11" height="11"/><rect x="165" y="44" width="11" height="11"/><rect x="176" y="44" width="11" height="11"/><rect x="275" y="44" width="11" height="11"/><rect x="286" y="44" width="11" height="11"/><rect x="297" y="44" width="11" height="11"/><rect x="0" y="55" width="11" height="11"/><rect x="11" y="55" width="11" height="11"/><rect x="22" y="55" width="11" height="11"/><rect x="154" y="55" width="11" height="11"/><rect x="165" y="55" width="11" height="11"/><rect x="176" y="55" width="11" height="11"/><rect x="286" y="55" width="11" height="11"/><rect x="297" y="55" width="11" height="11"/><rect x="308" y="55" width="11" height="11"/><rect x="11" y="66" width="11" height="11"/><rect x="22" y="66" width="11" height="11"/><rect x="33" y="66" width="11" height="11"/><rect x="143" y="66" width="11" height="11"/><rect x="154" y="66" width="11" height="11"/><rect x="165" y="66" width="11" height="11"/><rect x="275" y="66" width="11" height="11"/><rect x="286" y="66" width="11" height="11"/><rect x="297" y="66" width="11" height="11"/><rect x="22" y="77" width="11" height="11"/><rect x="33" y="77" width="11" height="11"/><rect x="44" y="77" width="11" height="11"/><rect x="132" y="77" width="11" height="11"/><rect x="143" y="77" width="11" height="11"/><rect x="154" y="77" width="11" height="11"/><rect x="264" y="77" width="11" height="11"/><rect x="275" y="77" width="11" height="11"/><rect x="286" y="77" width="11" height="11"/><rect x="33" y="88" width="11" height="11"/><rect x="44" y="88" width="11" height="11"/><rect x="55" y="88" width="11" height="11"/><rect x="132" y="88" width="11" height="11"/><rect x="143" y="88" width="11" height="11"/><rect x="154" y="88" width="11" height="11"/><rect x="253" y="88" width="11" height="11"/><rect x="264" y="88" width="11" height="11"/><rect x="275" y="88" width="11" height="11"/><rect x="44" y="99" width="11" height="11"/><rect x="55" y="99" width="11" height="11"/><rect x="66" y="99" width="11" height="11"/><rect x="132" y="99" width="11" height="11"/><rect x="143" y="99" width="11" height="11"/><rect x="154" y="99" width="11" height="11"/><rect x="242" y="99" width="11" height="11"/><rect x="253" y="99" width="11" height="11"/><rect x="264" y="99" width="11" height="11"/><rect x="55" y="110" width="11" height="11"/><rect x="66" y="110" width="11" height="11"/><rect x="77" y="110" width="11" height="11"/><rect x="121" y="110" width="11" height="11"/><rect x="132" y="110" width="11" height="11"/><rect x="143" y="110" width="11" height="11"/><rect x="231" y="110" width="11" height="11"/><rect x="242" y="110" width="11" height="11"/><rect x="253" y="110" width="11" height="11"/></svg></div>
   </footer>
-  <script src="/site.js"></script>
-  <script src="/analytics.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 7 52 50" fill="none">
-  <rect x="9" y="10" width="31" height="24" rx="6.5" stroke="#6dffb0" stroke-opacity=".4" stroke-width="3.6"/>
-  <path d="M41.5 29H49a6.5 6.5 0 0 1 6.5 6.500V47.5A6.5 6.5 0 0 1 49 54H30.5A6.5 6.5 0 0 1 24 47.5V40.500" stroke="#6dffb0" stroke-width="3.6" stroke-linecap="round"/>
-  <path d="M18.500 17.500l14.200 5.400-5.900 2.400-2.400 5.900z" fill="#6dffb0" stroke="#6dffb0" stroke-width="2.200" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#fff">
+  <title>Shackle</title>
+  <path id="link" d="M58 3H29a15 15 0 0 0-10.6 4.4L6.5 19.3A12.13 12.13 0 0 0 15 40h6l11-11H16a1 1 0 0 1-.7-1.7L27.6 15a4 4 0 0 1 2.8-1H47Z"/>
+  <use href="#link" transform="rotate(180 32 32)"/>
 </svg>

@@ -130,6 +130,20 @@ To run from source: `cd host && npm ci && npm start`.
 - **Windows:** SmartScreen warns about an unknown publisher because the installer is not code signed. Choose "More info" then "Run anyway".
 - **macOS:** right-click the app and choose Open the first time (it is ad-hoc signed, not notarized). Then grant **Screen Recording** and **Accessibility** when the app asks, and reopen it. macOS asks again after each new build until the app is signed with a Developer ID.
 
+## Landing page and branding
+
+Deploy `site/` directly as the Cloudflare Pages output directory. No bundler or CDN is required. To preview locally, run `python3 -m http.server 3000 --directory site`. The download links follow the latest GitHub release.
+
+The two identical open links in [the Shackle mark](brand/mark.svg) form an S when one turns 180 degrees. They represent the two devices in a session. The gap between them represents the choice to allow a connection.
+
+After `npm ci`, run these commands from the repository root with Playwright Chromium installed. To use an existing Chrome or Chromium executable, set `CHROME` to its path.
+
+- `node brand/render.mjs` generates the application, tray and web icons from `brand/mark.svg`.
+- `node brand/render-og.mjs` captures the social share image from `brand/og.html`.
+- `node test/site.mjs` checks navigation, downloads, consent, responsive layout, reduced motion and the JavaScript-free fallback against local files with the site's content security policy.
+
+The page serves [GSAP 3.15.1](https://gsap.com/standard-license), [Lenis 1.3.31](https://lenis.darkroom.engineering/) and [Inter](https://rsms.me/inter/) locally. The animated connection adapts [Magic UI's Animated Beam](https://magicui.design/docs/components/animated-beam) to SVG and GSAP. The icon sprite uses [Lucide](https://lucide.dev/) and GitHub and Apple marks from [Simple Icons](https://simpleicons.org/). Third-party assets retain their respective licences in `site/vendor/` and the GSAP distribution header.
+
 ## Landing page analytics
 
 `site/analytics.js` adds Google Analytics 4 to the landing page only; the app, the server and the web client have no analytics. Set `GA_ID` at the top of that file to your measurement ID (`G-...`) to turn it on. While it is empty nothing is loaded and no banner is shown.
