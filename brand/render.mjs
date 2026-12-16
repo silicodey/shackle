@@ -13,7 +13,7 @@ const logo = mark.replace('<path', `<defs>
   <rect width="64" height="64" rx="15" fill="url(#tile)"/>
   <g transform="translate(10 10) scale(.6875)">
     <path`).replace('  <use', '    <use').replace('</svg>', '  </g>\n</svg>');
-for (const file of ['site/mark.svg', 'host/assets/mark.svg']) writeFileSync(file, mark);
+for (const file of ['site/mark.svg', 'host/assets/mark.svg', 'server/public/mark.svg']) writeFileSync(file, mark);
 for (const file of ['brand/logo.svg', 'site/icon.svg', 'server/public/icon.svg']) writeFileSync(file, logo);
 writeFileSync('brand/mark-template.svg', template);
 

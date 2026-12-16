@@ -21,7 +21,12 @@ async function act(name, payload, msgId) {
 
 for (const b of document.querySelectorAll('.nav')) {
   b.addEventListener('click', () => {
-    for (const n of document.querySelectorAll('.nav')) n.classList.toggle('on', n === b);
+    document.querySelector('main').scrollTop = 0;
+    for (const n of document.querySelectorAll('.nav')) {
+      n.classList.toggle('on', n === b);
+      if (n === b) n.setAttribute('aria-current', 'page');
+      else n.removeAttribute('aria-current');
+    }
     for (const t of document.querySelectorAll('.tab')) t.hidden = t.id !== `tab-${b.dataset.tab}`;
   });
 }
@@ -77,7 +82,7 @@ function render(s) {
   const online = s.connection === 'online';
   $('code').textContent = online ? fmtCode(s.code) : '--- --- ---';
   $('pass').textContent = online ? fmtPass(s.supportPassword) : '--------';
-  $('copy').disabled = !online;
+  $('copy').disabled = $('copy-id').disabled = !online;
   $('new-code').disabled = !online || !!s.session;
 
   $('enroll').hidden = !!s.device;
@@ -120,12 +125,27 @@ $('connect-form').elements.code.addEventListener('input', (e) => {
   e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 ');
 });
 
-$('copy').addEventListener('click', async () => {
-  if (!state?.code) return;
-  await act('copy', { text: `Shackle ID: ${fmtCode(state.code)}\nPassword: ${state.supportPassword}` });
-  $('copy').textContent = 'Copied';
-  setTimeout(() => ($('copy').textContent = 'Copy ID and password'), 1500);
-});
+for (const button of [$('copy'), $('copy-id')]) {
+  const label = button.querySelector('span');
+  const original = label?.textContent || button.title;
+  let timer;
+  button.addEventListener('click', async () => {
+    if (!state?.code) return;
+    const id = fmtCode(state.code);
+    const text = button.id === 'copy-id' ? id : `Shackle ID: ${id}\nPassword: ${state.supportPassword}`;
+    const result = await act('copy', { text });
+    if (!result.ok) return;
+    clearTimeout(timer);
+    button.classList.add('copied');
+    if (label) label.textContent = 'Copied';
+    else button.title = 'ID copied';
+    timer = setTimeout(() => {
+      button.classList.remove('copied');
+      if (label) label.textContent = original;
+      else button.title = original;
+    }, 1500);
+  });
+}
 $('new-code').addEventListener('click', () => act('newCode'));
 $('end-session').addEventListener('click', () => act('endSession'));
 

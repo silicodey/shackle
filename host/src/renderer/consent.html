@@ -2,22 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'">
   <title>Shackle: allow remote control?</title>
+  <link rel="stylesheet" href="../../assets/ui.css">
   <link rel="stylesheet" href="panel.css">
 </head>
-<body class="consent">
-  <img src="../../assets/mark.svg" alt="" width="44" height="44">
-  <h1>Allow this person to control your computer?</h1>
-  <div class="who" id="who"></div>
-  <div class="warnbox">
-    They will see your screen and can use your mouse and keyboard, open your files and act as you.
-    <b>Decline if someone you do not know called, emailed or messaged you and asked you to do this.</b>
-  </div>
-  <div class="row">
-    <button class="btn" id="decline">Decline</button>
-    <button class="btn primary" id="allow" disabled>Allow (3)</button>
-  </div>
+<body>
+  <main class="consent">
+    <div class="brand"><img src="../../assets/mark.svg" width="28" height="28" alt="">Shackle</div>
+    <h1>Allow remote control?</h1>
+    <div class="who" id="who"></div>
+    <div class="warnbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="M12 8v4" /> <path d="M12 16h.01" /></svg>
+      <p>This person can see your screen, use your mouse and keyboard, and open your files. <b>Decline if you got an unexpected call or message asking for access.</b></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="decline">Decline</button>
+      <button class="btn primary" id="allow" disabled>Allow (3)</button>
+    </div>
+  </main>
   <script src="consent.js"></script>
 </body>
 </html>

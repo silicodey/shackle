@@ -32,7 +32,7 @@ Downloads and the landing page: https://shackle.silicode.co · Security notes: [
 
 Three ways to connect:
 
-- **App to app.** Both people install Shackle. Each app shows its own ID and one-time password and has a "Control another computer" box. Type the other computer's ID, then its password; the other person clicks Allow. No account needed.
+- **App to app.** Both people install Shackle. Each app shows its own ID and one-time password and has a **Connect remotely** panel. Type the other computer's ID, then its password; the other person clicks Allow. No account needed.
 - **Unattended access.** Install the host on your own computer, sign it in to your account once, set an access password. It then appears under "Your computers" in the web client whenever it is on. The first time you connect, tick **Trust this computer in this browser**; from then on Connect opens the session with one click, no password and no prompt on that computer. The browser keeps only a non-extractable key (never the password), the computer still checks it itself, and changing the access password on the computer revokes every trusted browser. Use **Forget** on the computer's card to stop trusting it in one browser.
 - **Support session.** The other person opens the host app and reads you the 9-digit ID and one-time password. They get an Allow/Decline prompt before you connect. The ID and password change after every session.
 
@@ -139,6 +139,8 @@ The two identical open links in [the Shackle mark](brand/mark.svg) form an S whe
 After `npm ci`, run these commands from the repository root with Playwright Chromium installed. To use an existing Chrome or Chromium executable, set `CHROME` to its path.
 
 - `node brand/render.mjs` generates the application, tray and web icons from `brand/mark.svg`.
+- `node brand/sync-ui.mjs` copies the shared styles from `server/public/ui.css` to the desktop app and bundles the site's font, artwork and licences with both clients. Run it after changing those files.
+- `node test/interface.mjs` checks both clients with sample data and no network access. Add `--screenshot` to refresh [the desktop preview](site/app.png).
 - `node brand/render-og.mjs` captures the social share image from `brand/og.html`.
 - `node test/site.mjs` checks navigation, downloads, consent, responsive layout, reduced motion and the JavaScript-free fallback against local files with the site's content security policy.
 
