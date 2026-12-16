@@ -451,7 +451,10 @@ const server = http.createServer(async (req, res) => {
 
 /** @type {Map<string, HostConn>} */ const deviceHosts = new Map();
 /** @type {Map<string, HostConn>} */ const codeHosts = new Map();
-/** @type {Map<string, {id: string, host: HostConn, viewer: any, kind: string, startedAt: number, accepted: boolean}>} */
+// live: the host confirmed the peers are connected directly. From then on the session no longer
+// needs this server, so it survives either side losing its signaling socket (hostGone/viewerGone).
+/** @type {Map<string, {id: string, host: HostConn, viewer: any, kind: string, startedAt: number, accepted: boolean,
+ *   live?: boolean, rejoin?: string, hostGone?: number, viewerGone?: number}>} */
 const sessions = new Map();
 const hostsPerIp = new Map();
 const guestsPerIp = new Map();
@@ -483,6 +486,40 @@ function endSession(sessionId, reason, from) {
     const secs = Math.round((now() - sess.startedAt) / 1000);
     audit(sess.viewer.userId, 'session_ended', `${sess.host.name} · ${secs}s · ${reason}`);
   }
+}
+
+/** A side's signaling socket closed. A live session carries on peer to peer; anything else ends. */
+function hostLeft(host) {
+  const sess = host.sessionId && sessions.get(host.sessionId);
+  if (!sess || sess.host !== host) return;
+  if (sess.live && !sess.viewerGone) {
+    sess.hostGone = now();
+    return;
+  }
+  endSession(sess.id, 'host_disconnected', 'host');
+}
+function viewerLeft(viewer) {
+  const sess = viewer.sessionId && sessions.get(viewer.sessionId);
+  if (!sess || sess.viewer !== viewer) return;
+  if (sess.live && !sess.hostGone) {
+    sess.viewerGone = now();
+    return;
+  }
+  endSession(sess.id, 'viewer_disconnected', 'viewer');
+}
+
+/**
+ * A host that reconnected during a live session takes its place in it again. It must present the
+ * secret it chose when the session went live (and, if enrolled, be the same device).
+ */
+function reattachHost(host, sessionId, rejoin) {
+  const sess = sessions.get(String(sessionId || ''));
+  if (!sess || !sess.live || !sess.hostGone || !sess.rejoin) return;
+  if (!safeEqual(sha256(String(rejoin || '')), sess.rejoin)) return;
+  if (sess.host.deviceId && sess.host.deviceId !== host.deviceId) return;
+  sess.host = host;
+  sess.hostGone = undefined;
+  host.sessionId = sess.id;
 }
 
 function handleHostMessage(host, msg) {
@@ -523,6 +560,7 @@ function handleHostMessage(host, msg) {
         }
       }
       host.ready = true;
+      if (msg.session) reattachHost(host, msg.session, msg.rejoin);
       wsSend(host.ws, {
         type: 'registered', code: newSupportCode(host), deviceOk, deviceError,
         name: host.name, ice: iceServers('host'), version: VERSION,
@@ -553,6 +591,14 @@ function handleHostMessage(host, msg) {
       } else {
         wsSend(sess.viewer.ws, { type: 'rejected', sessionId: sess.id, reason: String(msg.reason || 'declined').slice(0, 40) });
         endSession(sess.id, 'declined', 'viewer');
+      }
+      return;
+    }
+    case 'session-live': {
+      const sess = sessions.get(String(msg.sessionId));
+      if (sess && sess.host === host && sess.accepted && !sess.live && typeof msg.rejoin === 'string' && msg.rejoin.length >= 16) {
+        sess.live = true;
+        sess.rejoin = sha256(msg.rejoin);
       }
       return;
     }
@@ -646,7 +692,7 @@ function onUpgrade(req, socket, head) {
       const label = `Shackle ID ${t.code.replace(/(\d{3})(?=\d)/g, '$1 ')}`;
       const viewer = { ws, id: randomToken(6), ip, userId: null, email: label, fromCode: t.code, sessionId: null, alive: true };
       attach(ws, viewer, handleViewerMessage, () => {
-        if (viewer.sessionId) endSession(viewer.sessionId, 'viewer_disconnected', 'viewer');
+        viewerLeft(viewer);
       });
     });
   } else if (role === 'guest') {
@@ -661,7 +707,7 @@ function onUpgrade(req, socket, head) {
       attach(ws, viewer, handleViewerMessage, () => {
         const n = (guestsPerIp.get(ip) || 1) - 1;
         if (n <= 0) guestsPerIp.delete(ip); else guestsPerIp.set(ip, n);
-        if (viewer.sessionId) endSession(viewer.sessionId, 'viewer_disconnected', 'viewer');
+        viewerLeft(viewer);
       });
     });
   } else if (role === 'viewer') {
@@ -672,7 +718,7 @@ function onUpgrade(req, socket, head) {
     wss.handleUpgrade(req, socket, head, (ws) => {
       const viewer = { ws, userId: sess.user.id, email: sess.user.email, sessionId: null, alive: true };
       attach(ws, viewer, handleViewerMessage, () => {
-        if (viewer.sessionId) endSession(viewer.sessionId, 'viewer_disconnected', 'viewer');
+        viewerLeft(viewer);
       });
     });
   } else if (role === 'host') {
@@ -687,7 +733,7 @@ function onUpgrade(req, socket, head) {
         clearTimeout(helloTimer);
         const n = (hostsPerIp.get(ip) || 1) - 1;
         if (n <= 0) hostsPerIp.delete(ip); else hostsPerIp.set(ip, n);
-        if (host.sessionId) endSession(host.sessionId, 'host_disconnected', 'host');
+        hostLeft(host);
         if (host.code && codeHosts.get(host.code) === host) codeHosts.delete(host.code);
         if (host.deviceId && deviceHosts.get(host.deviceId) === host) {
           deviceHosts.delete(host.deviceId);
@@ -749,6 +795,9 @@ setInterval(() => {
   // Drop session requests that were never answered.
   for (const sess of sessions.values()) {
     if (!sess.accepted && now() - sess.startedAt > 90_000) endSession(sess.id, 'timeout');
+    // A live session whose side never came back: forget it after a day.
+    const gone = sess.hostGone || sess.viewerGone;
+    if (gone && now() - gone > 24 * 3600_000) endSession(sess.id, 'host_disconnected');
   }
 }, 30_000).unref();
 

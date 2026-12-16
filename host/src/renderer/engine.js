@@ -55,6 +55,9 @@ function connect() {
     send({
       type: 'hello', name: cfg.name, platform: cfg.platform, version: cfg.version,
       deviceId: cfg.device?.id, token: cfg.device?.token,
+      // Reconnecting during a live session: ask the server to put us back in it.
+      session: session?.authed ? session.id : undefined,
+      rejoin: session?.authed ? session.rejoin : undefined,
     });
   };
   sock.onmessage = (e) => {
@@ -65,7 +68,10 @@ function connect() {
   sock.onclose = () => {
     if (ws !== sock) return;
     ws = null;
-    endSession('host_disconnected', false);
+    // A live session runs directly between the two computers: losing the server (a restart, a
+    // network blip) must not end it. Anything not yet live cannot continue without the server.
+    const live = session && session.authed && !['failed', 'closed'].includes(session.pc.connectionState);
+    if (!live) endSession('host_disconnected', false);
     T.setState({ connection: 'offline', code: null, error: 'unreachable' });
     setTimeout(connect, retryMs);
     retryMs = Math.min(retryMs * 2, 30_000);
@@ -252,6 +258,8 @@ async function onControl(s, msg) {
     s.authed = true;
     lockout.fails = [];
     ctrl(s, { t: 'auth-ok', proof: hostProof });
+    s.rejoin = randomB64(24); // proves to the server that a reconnecting socket is still us
+    send({ type: 'session-live', sessionId: s.id, rejoin: s.rejoin });
     T.setSession({ viewer: s.viewer, kind: s.kind });
     try {
       const screens = await capture(s, null);

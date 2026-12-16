@@ -40,15 +40,26 @@ let server, browser, app;
 try {
   /* ---------- server ---------- */
   let setupCode = null;
-  server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], {
-    cwd: path.join(root, 'server'),
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: path.join(tmp, 'data'), STUN_URLS: '' },
-  });
+  const startServer = () => {
+    const p = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], {
+      cwd: path.join(root, 'server'),
+      env: { ...process.env, PORT: String(PORT), DATA_DIR: path.join(tmp, 'data'), STUN_URLS: '' },
+    });
+    p.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`));
+    return p;
+  };
+  const serverUp = async () => {
+    for (let i = 0; i < 100; i++) {
+      try { if ((await fetch(`${URL}/healthz`)).ok) return; } catch {}
+      await sleep(100);
+    }
+    throw new Error('server did not come back');
+  };
+  server = startServer();
   server.stdout.on('data', (d) => {
     const m = /setup code:\s+(\S+)/.exec(String(d));
     if (m) setupCode = m[1];
   });
-  server.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`));
   for (let i = 0; i < 50 && !setupCode; i++) await sleep(100);
   assert(setupCode, 'server did not print a setup code');
 
@@ -641,6 +652,43 @@ try {
     await page.waitForFunction(() => document.getElementById('video').videoWidth > 0);
     await page.click('#v-end');
     await page.waitForSelector('#viewer', { state: 'hidden' });
+  });
+
+  await step('a live session survives the server going down and coming back', async () => {
+    await page.waitForSelector('.device.online .btn.primary:not([disabled])');
+    await page.click('.device .btn.primary');
+    await live();
+    await page.waitForFunction(() => document.getElementById('video').videoWidth > 0);
+    await panel.waitForSelector('#session:not([hidden])');
+
+    await new Promise((r) => { server.once('exit', r); server.kill(); });
+    await sleep(1500);
+    // Server is down: the session goes on peer to peer.
+    let p = await videoPoint(0.25, 0.5);
+    await page.mouse.move(p.x, p.y);
+    await sleep(500);
+    let c = await hostCursor();
+    assert(Math.abs(c.x - 320) <= 3 && Math.abs(c.y - 400) <= 3, `while down: cursor at ${c.x},${c.y}`);
+    assert(await page.isVisible('#stage.live'), 'viewer left the session when the server went down');
+    assert(await panel.isVisible('#session'), 'host ended the session when the server went down');
+
+    server = startServer();
+    await serverUp();
+    await panel.waitForFunction(() => document.getElementById('status').textContent !== 'Offline', null, { timeout: 40_000 })
+      .catch(() => {});
+    p = await videoPoint(0.75, 0.5);
+    await page.mouse.move(p.x, p.y);
+    await sleep(500);
+    c = await hostCursor();
+    assert(Math.abs(c.x - 960) <= 3 && Math.abs(c.y - 400) <= 3, `after restart: cursor at ${c.x},${c.y}`);
+    assert(await panel.isVisible('#session'), 'session lost after the server came back');
+
+    // Ending still works from the viewer, over the direct connection.
+    await page.click('#v-end');
+    await page.waitForSelector('#viewer', { state: 'hidden' });
+    await panel.waitForSelector('#session', { state: 'hidden', timeout: 10_000 });
+    // The host is back online and can be reached again.
+    await page.waitForSelector('.device.online .btn.primary:not([disabled])', { timeout: 40_000 });
   });
 
   await step('trusted computer: a new access password on the host revokes the browser', async () => {

@@ -152,7 +152,7 @@ The end-to-end test drives the real host app and a real Chrome viewer through se
 - On Windows the host cannot click inside windows that run as administrator unless the host itself is started as administrator.
 - Ctrl+Alt+Del and Win+L cannot be sent (Windows blocks synthetic versions of both).
 - Keys are sent by physical position, so the remote computer's keyboard layout decides which character appears.
-- No audio, no session recording, no automatic reconnect after a network drop, no auto-update.
+- No audio, no session recording, no auto-update. A session that is running survives the server restarting or either side losing its connection to the server (the picture and controls go directly between the two computers), but not a break in the direct connection itself.
 - One viewer per computer at a time. One owner account is created at setup; there is no user-management screen yet.
 
 ## Roadmap to a product
