@@ -71,7 +71,16 @@ The `Dockerfile` in the repository root builds just the server. Connect the repo
 
 `render.yaml` deploys the server on Render's free plan: open `https://dashboard.render.com/blueprint/new?repo=https://github.com/silicodey/shackle` and fill in `OWNER_EMAIL` and `OWNER_PASSWORD`. The free plan has no persistent disk, so in this mode the owner account is recreated from those two values at every start, and enrolled computers re-register themselves with tokens signed by `SECRET_KEY`. Consequences: two-step verification, password changes, renames, the activity log and device removals are forgotten whenever the service restarts (a removed computer can come back after a restart, because the list of removals is lost too; on a server with storage, removal is permanent), and there is no TURN relay. Good for trying Shackle, not for production.
 
-### With Docker on your own server (includes the TURN relay)
+### Production on Render (persistent storage, no relay)
+
+To keep everything across restarts on Render, move the service off the free plan and give it a disk:
+in the service's settings choose a paid instance type, add a disk mounted at `/data`, and set
+`DATA_DIR` to `/data`. Keep `SECRET_KEY` as it is (enrolled computers depend on it). The owner
+account then persists normally; `OWNER_EMAIL` and `OWNER_PASSWORD` only create it on an empty disk.
+Render cannot run the TURN relay, so connections from strict networks can still fail; the Docker
+setup below includes one.
+
+### With Docker on your own server (recommended: includes the TURN relay)
 
 Needs a Linux server with a public IP and a DNS name pointing at it. Open ports 80, 443, 3478 (TCP+UDP) and 49160-49200 (UDP).
 
@@ -80,6 +89,10 @@ cp .env.example .env      # fill in DOMAIN, PUBLIC_IP, TURN_SECRET
 docker compose up -d
 docker compose logs shackle   # shows the one-time setup code
 ```
+
+The server refuses to start if `TURN_SECRET` is missing, shorter than 16 characters or still `change-me`.
+The relay only carries UDP, has bandwidth quotas, and refuses to forward to private, loopback and
+link-local addresses (including cloud metadata endpoints).
 
 Open `https://your-domain`, enter the setup code, and create the owner account. Then turn on two-step verification under your email address in the top bar.
 
@@ -143,7 +156,7 @@ The end-to-end test drives the real host app and a real Chrome viewer through se
 | Server, web client, session protocol, host app logic | Tested end to end on Linux |
 | Windows installer and input/capture on Windows | **Not yet run on a real machine** |
 | macOS disk image, permissions flow, input/capture on macOS | **Not yet run on a real machine** |
-| Docker Compose deployment (Caddy, coturn) | **Written but not yet run** |
+| Docker Compose deployment (Caddy, coturn) | Started end to end on Linux: HTTPS through Caddy, setup code, relay authentication and refusal of private addresses checked. Not yet run on a public server |
 | Multi-monitor and high-DPI coordinate mapping | Implemented, not yet verified on real hardware |
 
 ## Current limitations

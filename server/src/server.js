@@ -32,6 +32,12 @@ const cfg = {
   secretKey: process.env.SECRET_KEY || '',
 };
 
+// A guessable TURN secret lets anyone mint relay credentials: refuse to start with one.
+if (cfg.turnUrls.length && (cfg.turnSecret.length < 16 || cfg.turnSecret === 'change-me')) {
+  console.error('TURN_SECRET is missing or too short (use at least 16 random characters, e.g. openssl rand -hex 32).');
+  process.exit(1);
+}
+
 const { s } = openDb(cfg.dataDir);
 const limiter = new RateLimiter();
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
