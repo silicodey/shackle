@@ -84,3 +84,17 @@ test('key derivation parameters below the minimum are rejected', () => {
   assert.equal(validKdf(b64(new Uint8Array(4)), 200_000), false);
   assert.equal(validKdf('!!!', 200_000), false);
 });
+
+test('a remembered (non-extractable) key answers the challenge exactly like the password', async () => {
+  const { deriveKey, deriveProofKey, makeProof } = await import('../public/proto.js');
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const fromPassword = await deriveKey('unattended-secret-1', salt, 200_000);
+  const remembered = await deriveProofKey('unattended-secret-1', salt, 200_000);
+  assert.equal(remembered.extractable, false);
+  await assert.rejects(crypto.subtle.exportKey('raw', remembered));
+  for (const role of ['viewer', 'host']) {
+    assert.equal(await makeProof(remembered, role, 'n', 'a', 'b'), await makeProof(fromPassword, role, 'n', 'a', 'b'));
+  }
+  const other = await deriveProofKey('a different password', salt, 200_000);
+  assert.notEqual(await makeProof(other, 'viewer', 'n', 'a', 'b'), await makeProof(fromPassword, 'viewer', 'n', 'a', 'b'));
+});

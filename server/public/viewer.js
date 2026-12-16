@@ -1,6 +1,6 @@
 // Remote session viewer: WebRTC peer, end-to-end password proof, input capture, clipboard, files.
 import {
-  PROTO_VERSION, FILE_CHUNK, MAX_FILE_BYTES, deriveKey, validKdf, fingerprintOf, makeProof, sameProof,
+  PROTO_VERSION, FILE_CHUNK, MAX_FILE_BYTES, deriveKey, deriveProofKey, validKdf, fingerprintOf, makeProof, sameProof,
   normalizeSupportPassword,
 } from './proto.js';
 import { attachTouch, IS_TOUCH } from './touch.js';
@@ -42,7 +42,10 @@ let active = null;
 
 /**
  * @param {{target: {deviceId?: string, code?: string}, password: string|null, name: string,
- *   askPassword: (error: string|null) => Promise<string|null>, onClose: (message: string|null) => void}} opts
+ *   askPassword: (error: string|null) => Promise<string|{password: string, remember: boolean}|null>,
+ *   onClose: (message: string|null) => void, remember?: boolean,
+ *   trust?: {get: () => Promise<any>, save: (r: object) => Promise<boolean>, forget: () => Promise<void>}}} opts
+ * trust (unattended only): a remembered key for this computer, used instead of asking for the password.
  */
 export function openSession(opts) {
   if (active) return;
@@ -55,6 +58,10 @@ class Session {
     this.opts = opts;
     this.kind = opts.target.deviceId ? 'unattended' : 'support';
     this.password = opts.password;
+    this.remember = !!opts.remember;
+    this.trust = this.kind === 'unattended' ? opts.trust || null : null;
+    this.trustTried = false;
+    this.usedTrusted = false;
     this.pending = [];
     this.live = false;
     this.closed = false;
@@ -229,14 +236,38 @@ class Session {
         if (!validKdf(msg.salt, msg.iter)) {
           return this.finish('Security check failed: the remote computer asked for a weaker password check than Shackle allows. The session was stopped.');
         }
-        if (this.password == null) {
-          this.status('Waiting for password…');
-          this.password = await this.opts.askPassword(this.authError || null);
-          if (this.password == null) return this.finish(null);
-          this.status('Checking password…');
+        this.salt = msg.salt;
+        this.iter = msg.iter;
+        this.usedTrusted = false;
+        // A trusted computer: answer with the key remembered in this browser, no password needed.
+        if (this.password == null && this.trust && !this.trustTried) {
+          this.trustTried = true;
+          const saved = await this.trust.get();
+          if (saved && saved.salt === msg.salt && saved.iter === msg.iter && saved.key) {
+            this.key = saved.key;
+            this.usedTrusted = true;
+          } else if (saved) {
+            // The access password was changed on that computer: the remembered key is useless.
+            await this.trust.forget();
+            this.authError = 'The access password on that computer has changed. Enter the new one.';
+          }
         }
-        const pw = this.kind === 'support' ? normalizeSupportPassword(this.password) : this.password;
-        this.key = await deriveKey(pw, msg.salt, msg.iter);
+        if (!this.usedTrusted) {
+          if (this.password == null) {
+            this.status('Waiting for password…');
+            const answer = await this.opts.askPassword(this.authError || null);
+            if (answer && typeof answer === 'object') {
+              this.password = answer.password || null;
+              this.remember = !!answer.remember;
+            } else {
+              this.password = answer;
+            }
+            if (this.password == null) return this.finish(null);
+            this.status('Checking password…');
+          }
+          const pw = this.kind === 'support' ? normalizeSupportPassword(this.password) : this.password;
+          this.key = await deriveKey(pw, msg.salt, msg.iter);
+        }
         this.nonce = msg.nonce;
         this.hostFp = fingerprintOf(this.pc.remoteDescription.sdp);
         this.viewerFp = fingerprintOf(this.pc.localDescription.sdp);
@@ -246,8 +277,14 @@ class Session {
       case 'awaiting-consent':
         return this.status('Password accepted. Waiting for the other person to click Allow…');
       case 'auth-fail':
+        if (this.usedTrusted) {
+          await this.trust.forget();
+          this.usedTrusted = false;
+          this.authError = 'This browser is no longer trusted by that computer. Enter its access password.';
+        } else {
+          this.authError = 'Wrong password. Try again.';
+        }
         this.password = null;
-        this.authError = 'Wrong password. Try again.';
         return;
       case 'auth-ok': {
         const expected = await makeProof(this.key, 'host', this.nonce, this.hostFp, this.viewerFp);
@@ -256,6 +293,16 @@ class Session {
         }
         this.authed = true;
         this.status('Starting the screen…');
+        // Only after the computer proved itself: remember it if asked.
+        if (this.trust && this.remember && !this.usedTrusted && this.password != null) {
+          const key = await deriveProofKey(this.password, this.salt, this.iter);
+          if (!(await this.trust.save({ key, salt: this.salt, iter: this.iter }))) {
+            this.toast('This browser could not remember the computer (private browsing?).', true);
+          } else {
+            this.toast('This browser is now trusted: next time, Connect needs no password.');
+          }
+        }
+        this.password = null;
         return;
       }
       case 'ready':

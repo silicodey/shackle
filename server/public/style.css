@@ -267,3 +267,12 @@ dialog form > p.muted { margin-bottom: 18px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation-duration: 0.01ms !important; }
 }
+
+/* trusted computers */
+label.check { display: flex; align-items: flex-start; gap: 10px; color: var(--text); font-size: 14px; cursor: pointer; }
+label.check[hidden] { display: none; }
+label.check input { width: 16px; height: 16px; padding: 0; flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.badge {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-family: inherit;
+  font-size: 11px; color: var(--accent); border: 1px solid currentColor; vertical-align: 1px;
+}

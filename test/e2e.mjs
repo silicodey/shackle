@@ -589,7 +589,9 @@ try {
     await panel.waitForFunction(() => document.getElementById('pw-state').textContent === 'Set');
     await page.waitForSelector('.device.online .btn.primary:not([disabled])');
     await page.click('.device .btn.primary');
-    await page.fill('#dlg-password input', ACCESS);
+    await page.waitForSelector('#pw-remember-row:not([hidden])');
+    await page.fill('#dlg-password input[name=password]', ACCESS);
+    await page.check('#dlg-password input[name=remember]');
     await page.click('#dlg-password button[type=submit]');
     await live();
     await page.waitForFunction(() => document.getElementById('video').videoWidth > 0);
@@ -628,6 +630,34 @@ try {
     await page.waitForFunction(() => document.getElementById('v-status').textContent.includes('ended on the remote computer'));
     await page.click('#v-cancel');
     await page.waitForSelector('#viewer', { state: 'hidden' });
+  });
+
+  await step('trusted computer: one click connects with no password and no prompt', async () => {
+    await page.waitForSelector('.device .badge');
+    await page.waitForSelector('.device.online .btn.primary:not([disabled])');
+    await page.click('.device .btn.primary');
+    await live();
+    assert(!(await page.isVisible('#dlg-password')), 'password was asked for a trusted computer');
+    await page.waitForFunction(() => document.getElementById('video').videoWidth > 0);
+    await page.click('#v-end');
+    await page.waitForSelector('#viewer', { state: 'hidden' });
+  });
+
+  await step('trusted computer: a new access password on the host revokes the browser', async () => {
+    await panel.waitForSelector('#session', { state: 'hidden' });
+    await panel.fill('#access input', `${ACCESS}-new`);
+    await panel.click('#access button');
+    await sleep(500);
+    await page.waitForSelector('.device.online .btn.primary:not([disabled])');
+    await page.click('.device .btn.primary');
+    await page.waitForSelector('#dlg-password[open]');
+    assert((await page.textContent('#pw-error')).includes('changed'), 'no explanation for the revoked key');
+    await page.fill('#dlg-password input[name=password]', `${ACCESS}-new`);
+    await page.click('#dlg-password button[type=submit]');
+    await live();
+    await page.click('#v-end');
+    await page.waitForSelector('#viewer', { state: 'hidden' });
+    await page.waitForFunction(() => !document.querySelector('.device .badge'));
   });
 
   await step('removing the device on the server unenrolls the host', async () => {

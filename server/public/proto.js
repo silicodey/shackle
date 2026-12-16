@@ -47,6 +47,21 @@ export async function deriveKey(password, saltB64, iterations = PBKDF2_ITERATION
   return b64(bits);
 }
 
+/**
+ * Same key as deriveKey, but as a non-extractable HMAC key: it can sign proofs, and its bytes can
+ * never be read back out (used to remember trusted computers in a browser).
+ */
+export async function deriveProofKey(password, saltB64, iterations = PBKDF2_ITERATIONS) {
+  const material = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: unb64(saltB64), iterations },
+    material,
+    { name: 'HMAC', hash: 'SHA-256', length: 256 },
+    false,
+    ['sign'],
+  );
+}
+
 /** The DTLS certificate fingerprint advertised in an SDP blob. */
 export function fingerprintOf(sdp) {
   const m = /^a=fingerprint:(\S+)\s+([0-9A-Fa-f:]+)\s*$/m.exec(sdp || '');
@@ -54,9 +69,14 @@ export function fingerprintOf(sdp) {
   return `${m[1].toLowerCase()} ${m[2].toUpperCase()}`;
 }
 
-/** HMAC-SHA256(key, role|nonce|hostFp|viewerFp) as base64. role is "viewer" or "host". */
+/**
+ * HMAC-SHA256(key, role|nonce|hostFp|viewerFp) as base64. role is "viewer" or "host".
+ * key is the base64 output of deriveKey, or a CryptoKey from deriveProofKey.
+ */
 export async function makeProof(keyB64, role, nonce, hostFp, viewerFp) {
-  const key = await crypto.subtle.importKey('raw', unb64(keyB64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = typeof keyB64 === 'string'
+    ? await crypto.subtle.importKey('raw', unb64(keyB64), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    : keyB64;
   const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${role}|${nonce}|${hostFp}|${viewerFp}`));
   return b64(mac);
 }

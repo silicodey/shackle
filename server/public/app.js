@@ -1,5 +1,6 @@
 // Dashboard: sign-in, device list, support-session join, account settings.
 import { openSession } from './viewer.js';
+import { trustFor, trustedIds, forgetTrusted } from './trust.js';
 import { formatCode } from './proto.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-const state = { user: null, needsSetup: false, devices: [], inSession: false };
+const state = { user: null, needsSetup: false, devices: [], inSession: false, trusted: new Set() };
 
 /* ───────────── auth ───────────── */
 async function boot() {
@@ -102,6 +103,7 @@ async function refresh() {
   try {
     const [{ devices }, { events }] = await Promise.all([api('GET', '/api/devices'), api('GET', '/api/audit')]);
     state.devices = devices;
+    state.trusted = await trustedIds(state.user.email);
     renderDevices();
     renderActivity(events);
   } catch {
@@ -151,10 +153,14 @@ function renderDevices() {
               h('span', { class: `dot${d.online ? (d.busy ? ' warn' : ' on') : ''}` }),
               d.online ? (d.busy ? 'In a session' : 'Online') : `Offline · seen ${ago(d.lastSeen)}`,
               ` · ${PLATFORM[d.platform] || 'Computer'}`),
-            h('div', { class: 'device-meta mono' }, formatCode(d.id)))),
+            h('div', { class: 'device-meta mono' }, formatCode(d.id),
+              state.trusted.has(d.id) ? h('span', { class: 'badge', title: 'This browser connects without asking for the access password' }, 'Trusted') : null))),
         h('div', { class: 'device-actions' },
           h('button', { class: 'btn primary', disabled: !d.online || d.busy, onclick: () => connectDevice(d) }, 'Connect'),
           h('button', { class: 'btn', title: 'Rename', onclick: () => renameDevice(d) }, 'Rename'),
+          state.trusted.has(d.id)
+            ? h('button', { class: 'btn', title: 'Ask for the access password again in this browser', onclick: () => untrust(d) }, 'Forget')
+            : null,
           h('button', { class: 'btn danger', title: 'Remove this computer', onclick: () => removeDevice(d) }, 'Remove')))),
   );
 }
@@ -187,11 +193,18 @@ async function renameDevice(d) {
 async function removeDevice(d) {
   if (!confirm(`Remove "${d.name}"? Unattended access to it stops immediately.`)) return;
   await api('DELETE', `/api/devices/${d.id}`).catch(() => {});
+  await forgetTrusted(state.user.email, d.id);
+  refresh();
+}
+
+async function untrust(d) {
+  if (!confirm(`Stop trusting "${d.name}" in this browser? Connecting will ask for its access password again.`)) return;
+  await forgetTrusted(state.user.email, d.id);
   refresh();
 }
 
 /* ───────────── starting sessions ───────────── */
-function askPassword({ title, sub, label, error }) {
+function askPassword({ title, sub, label, error, offerTrust = false }) {
   return new Promise((resolve) => {
     const dlg = $('dlg-password');
     const form = $('pw-form');
@@ -200,18 +213,23 @@ function askPassword({ title, sub, label, error }) {
     $('pw-label').textContent = label;
     $('pw-error').textContent = error || '';
     form.elements.password.value = '';
+    $('pw-remember-row').hidden = !offerTrust;
+    form.elements.remember.checked = false;
     let result = null;
-    form.onsubmit = () => { result = form.elements.password.value; };
-    dlg.onclose = () => resolve(result || null);
+    form.onsubmit = () => {
+      const password = form.elements.password.value;
+      result = password ? (offerTrust ? { password, remember: form.elements.remember.checked } : password) : null;
+    };
+    dlg.onclose = () => resolve(result);
     dlg.showModal();
     form.elements.password.focus();
   });
 }
 
-function begin(target, name, password, prompt) {
+function begin(target, name, password, prompt, extra = {}) {
   state.inSession = true;
   openSession({
-    target, name, password,
+    target, name, password, ...extra,
     askPassword: (error) => askPassword({ ...prompt, error }),
     onClose: () => { state.inSession = false; refresh(); },
   });
@@ -222,9 +240,14 @@ async function connectDevice(d) {
     title: `Connect to ${d.name}`,
     sub: 'Enter the unattended access password that was set on that computer.',
     label: 'Access password',
+    offerTrust: true,
   };
-  const password = await askPassword(prompt);
-  if (password) begin({ deviceId: d.id }, d.name, password, prompt);
+  const trust = trustFor(state.user.email, d.id);
+  // Trusted in this browser: one click, no password. The viewer falls back to asking if the
+  // remembered key no longer works.
+  if (state.trusted.has(d.id)) return begin({ deviceId: d.id }, d.name, null, prompt, { trust });
+  const answer = await askPassword(prompt);
+  if (answer) begin({ deviceId: d.id }, d.name, answer.password, prompt, { trust, remember: answer.remember });
 }
 
 $('join-form').addEventListener('submit', (e) => {
