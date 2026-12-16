@@ -4,32 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark">
-  <title>Shackle</title>
+  <title>Connect · Shackle</title>
   <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/ui.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <!-- Shown when this page is opened directly in a browser (for example on a phone) rather than from the app. -->
   <main id="guest" class="auth" hidden>
-    <div class="auth-card">
-      <div class="brand"><img src="/mark.svg" alt="" width="26" height="26">Shackle</div>
-      <h1>Connect to a computer</h1>
-      <p class="muted">Open Shackle on the other computer. Enter the ID and password it shows.</p>
-      <form id="guest-form" novalidate>
-        <label>ID
-          <input name="code" inputmode="numeric" autocomplete="off" placeholder="000 000 000" class="mono" maxlength="11" required>
-        </label>
-        <label>Password
-          <input name="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="mono" maxlength="24" required>
-        </label>
-        <p class="error" id="guest-error" role="alert"></p>
-        <button class="btn primary wide" type="submit">Connect</button>
-      </form>
-      <p class="muted small guest-foot">The person at that computer has to click Allow before you can see or control it. Have an account? <a href="/">Sign in</a> to reach your own computers.</p>
+    <div class="auth-content">
+      <div class="brand"><img src="/mark.svg" alt="" width="28" height="28">Shackle</div>
+      <div class="auth-card">
+        <h1>Connect to a computer</h1>
+        <p class="muted">Enter the details shown in Shackle on the computer you want to control.</p>
+        <form id="guest-form" novalidate>
+          <label>Partner ID
+            <input name="code" inputmode="numeric" autocomplete="off" placeholder="000 000 000" class="mono" maxlength="11" required>
+          </label>
+          <label>One-time password
+            <input name="password" placeholder="Enter password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" class="mono" maxlength="24" required>
+          </label>
+          <p class="error" id="guest-error" role="alert"></p>
+          <button class="btn primary wide" type="submit">Connect <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></button>
+        </form>
+        <p class="muted small guest-foot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg>The person at the other computer must approve your request before you can take control.</p>
+        <p class="auth-alt">Connecting to your own computer? <a href="/">Sign in</a></p>
+      </div>
     </div>
   </main>
 
-  <dialog id="dlg-password">
+  <dialog id="dlg-password" aria-labelledby="pw-title">
     <form method="dialog" id="pw-form">
       <h3 id="pw-title">Connect</h3>
       <p class="muted" id="pw-sub"></p>
@@ -44,7 +48,7 @@
     </form>
   </dialog>
 
-  <div id="viewer" hidden>
+  <div id="viewer" role="region" aria-label="Remote session" hidden>
     <div class="bar" id="bar">
       <div class="bar-left">
         <span class="dot" id="v-dot"></span>
@@ -52,28 +56,28 @@
         <span class="muted small" id="v-stats"></span>
       </div>
       <div class="bar-right">
-        <select id="v-screen" title="Monitor" hidden></select>
-        <select id="v-quality" title="Quality">
+        <select id="v-screen" aria-label="Monitor" title="Monitor" hidden></select>
+        <select id="v-quality" aria-label="Quality" title="Quality">
           <option value="balanced">Balanced</option>
           <option value="sharp">Sharp text</option>
           <option value="smooth">Smooth motion</option>
           <option value="low">Low bandwidth</option>
         </select>
-        <select id="v-keys" title="Send keys">
+        <select id="v-keys" aria-label="Send keys" title="Send keys">
           <option value="">Send keys…</option>
         </select>
-        <button class="btn sm" id="v-clip" title="Type your clipboard into the remote computer's clipboard">Send clipboard</button>
-        <button class="btn sm" id="v-send" title="Send a file to the remote computer">Send file</button>
-        <button class="btn sm" id="v-pull" title="Pick a file on the remote computer and download it here">Get file</button>
+        <button class="btn sm" id="v-clip" aria-label="Send clipboard" title="Type your clipboard into the remote computer's clipboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14h8" /> <path d="M16 4h2a2 2 0 0 1 2 2v2.37" /> <path d="m17 17 3-3-3-3" /> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37" /> <rect x="8" y="2" width="8" height="4" rx="1" /></svg><span>Send clipboard</span></button>
+        <button class="btn sm" id="v-send" aria-label="Send file" title="Send a file to the remote computer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 12v6" /> <path d="m15 15-3-3-3 3" /></svg><span>Send file</span></button>
+        <button class="btn sm" id="v-pull" aria-label="Get file" title="Pick a file on the remote computer and download it here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 18v-6" /> <path d="m9 15 3 3 3-3" /></svg><span>Get file</span></button>
         <button class="btn sm" id="v-full">Full screen</button>
-        <button class="btn sm danger" id="v-end">Disconnect</button>
+        <button class="btn sm danger" id="v-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 5 3-3" /> <path d="m2 22 3-3" /> <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" /> <path d="M7.5 13.5 10 11" /> <path d="M10.5 16.5 13 14" /> <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z" /></svg>Disconnect</button>
       </div>
     </div>
     <div class="stage" id="stage" tabindex="0">
       <video id="video" autoplay playsinline muted></video>
       <div class="overlay" id="v-overlay">
-        <div class="spinner"></div>
-        <p id="v-status">Connecting…</p>
+        <div class="spinner"><img src="/mark.svg" width="26" height="26" alt=""></div>
+        <p id="v-status" role="status">Connecting…</p>
         <button class="btn" id="v-cancel">Cancel</button>
       </div>
     </div>

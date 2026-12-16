@@ -153,7 +153,7 @@ function showPanel() {
   }
   panelWin = new BrowserWindow({
     width: 940, height: 620, minWidth: 820, minHeight: 540,
-    title: 'Shackle', backgroundColor: '#030509', autoHideMenuBar: true, show: false,
+    title: 'Shackle', backgroundColor: '#050810', autoHideMenuBar: true, show: false,
     icon: process.platform === 'linux' ? asset('icon.png') : undefined,
     webPreferences: webPreferences('preload-panel.js'),
   });
@@ -177,7 +177,7 @@ function showIndicator(session) {
   indicatorWin = new BrowserWindow({
     width: w, height: h, x: area.x + area.width - w - 16, y: area.y + area.height - h - 16,
     frame: false, resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
-    skipTaskbar: true, alwaysOnTop: true, focusable: false, show: false, backgroundColor: '#0a1120',
+    skipTaskbar: true, alwaysOnTop: true, focusable: false, show: false, backgroundColor: '#0e1626',
     webPreferences: webPreferences('preload-panel.js'),
   });
   lockDown(indicatorWin);
@@ -421,7 +421,7 @@ function askConsent(viewer) {
     consentDone = finish;
     consentWin = new BrowserWindow({
       width: 480, height: 430, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
-      alwaysOnTop: true, center: true, title: 'Shackle', backgroundColor: '#030509', autoHideMenuBar: true,
+      alwaysOnTop: true, center: true, title: 'Shackle', backgroundColor: '#050810', autoHideMenuBar: true,
       webPreferences: webPreferences('preload-panel.js'),
     });
     lockDown(consentWin);
@@ -521,7 +521,7 @@ const viewerWins = new Set();
 function openViewer(code, ticket) {
   const origin = new URL(cfg.serverUrl).origin;
   const win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 640, minHeight: 420, title: 'Shackle', backgroundColor: '#020409', autoHideMenuBar: true,
+    width: 1280, height: 820, minWidth: 640, minHeight: 420, title: 'Shackle', backgroundColor: '#050810', autoHideMenuBar: true,
     // Remote page from your own server: no preload, no Node access, its own storage partition.
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition: 'viewer', backgroundThrottling: false },
   });

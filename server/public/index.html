@@ -4,57 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark">
-  <title>Shackle</title>
+  <title>Your computers · Shackle</title>
   <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/ui.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <!-- ───────────── sign in / first-run ───────────── -->
   <main id="auth" class="auth" hidden>
-    <div class="auth-card">
-      <div class="brand"><img src="/mark.svg" alt="" width="26" height="26">Shackle</div>
-      <h1 id="auth-title">Sign in</h1>
-      <p id="auth-sub" class="muted">Your machines, one tab away.</p>
-      <form id="auth-form" autocomplete="on" novalidate>
-        <label id="f-code" hidden>Setup code
-          <input name="code" autocomplete="off" spellcheck="false" placeholder="Printed in the server log">
-        </label>
-        <label>Email
-          <input name="email" type="email" autocomplete="username" required>
-        </label>
-        <label>Password
-          <input name="password" type="password" autocomplete="current-password" required>
-        </label>
-        <label id="f-totp" hidden>Authenticator code
-          <input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 digits">
-        </label>
-        <p id="auth-error" class="error" role="alert"></p>
-        <button class="btn primary wide" type="submit" id="auth-submit">Sign in</button>
-      </form>
-      <p class="muted small auth-alt">No account? <a href="/connect.html">Connect with an ID and password</a></p>
+    <div class="auth-content">
+      <div class="brand"><img src="/mark.svg" alt="" width="28" height="28">Shackle</div>
+      <div class="auth-card">
+        <h1 id="auth-title">Sign in</h1>
+        <p id="auth-sub" class="muted">Access your computers and manage your account.</p>
+        <form id="auth-form" autocomplete="on" novalidate>
+          <label id="f-code" hidden>Setup code
+            <input name="code" autocomplete="off" spellcheck="false" placeholder="Printed in the server log">
+          </label>
+          <label>Email
+            <input name="email" placeholder="you@example.com" type="email" autocomplete="username" required>
+          </label>
+          <label>Password
+            <input name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <label id="f-totp" hidden>Authenticator code
+            <input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 digits">
+          </label>
+          <p id="auth-error" class="error" role="alert"></p>
+          <button class="btn primary wide" type="submit" id="auth-submit">Sign in</button>
+        </form>
+        <p class="muted small auth-alt">Need to help someone? <a href="/connect.html">Connect with an ID</a></p>
+      </div>
     </div>
   </main>
 
   <!-- ───────────── dashboard ───────────── -->
   <div id="app" hidden>
     <header class="top">
-      <div class="brand"><img src="/mark.svg" alt="" width="26" height="26">Shackle</div>
+      <div class="brand"><img src="/mark.svg" alt="" width="28" height="28">Shackle</div>
       <nav>
-        <button class="link" id="open-settings"><span id="me"></span></button>
-        <button class="link" id="logout">Sign out</button>
+        <button class="link" id="open-settings" title="Account settings"><span id="me"></span><span class="sr-only">Account settings</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg></button>
+        <button class="link" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg>Sign out</button>
       </nav>
     </header>
 
-    <div class="page">
+    <main class="page">
       <section class="join">
         <div>
-          <h2>Join a support session</h2>
-          <p class="muted">Ask the other person to open Shackle and read you their ID and password.</p>
+          <h1>Join a support session</h1>
+          <p class="muted">Enter the details from the other computer.</p>
         </div>
         <form id="join-form" novalidate>
-          <input name="code" inputmode="numeric" autocomplete="off" placeholder="000 000 000" aria-label="Session ID" class="mono" maxlength="11">
-          <input name="password" autocomplete="off" spellcheck="false" placeholder="Password" aria-label="Session password" class="mono" maxlength="24">
-          <button class="btn primary" type="submit">Connect</button>
+          <label>Partner ID<input name="code" inputmode="numeric" autocomplete="off" placeholder="000 000 000" class="mono" maxlength="11"></label>
+          <label>One-time password<input name="password" autocomplete="off" spellcheck="false" placeholder="Enter password" class="mono" maxlength="24"></label>
+          <button class="btn primary" type="submit">Connect <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></button>
         </form>
       </section>
 
@@ -65,8 +68,9 @@
         </div>
         <div id="devices" class="devices"></div>
         <div id="no-devices" class="empty" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg>
           <h3>No computers yet</h3>
-          <p class="muted">Install the Shackle host app on a Windows or Mac computer, open <b>Unattended access</b>, and sign in with this account. It appears here within seconds.</p>
+          <p class="muted">Open Shackle on your PC or Mac. Go to <b>Unattended access</b> and sign in with this account to add the computer here.</p>
         </div>
       </section>
 
@@ -74,11 +78,11 @@
         <div class="section-head"><h2>Activity</h2></div>
         <ul id="activity" class="activity"></ul>
       </section>
-    </div>
+    </main>
   </div>
 
   <!-- ───────────── dialogs ───────────── -->
-  <dialog id="dlg-password">
+  <dialog id="dlg-password" aria-labelledby="pw-title">
     <form method="dialog" id="pw-form">
       <h3 id="pw-title">Connect</h3>
       <p class="muted" id="pw-sub"></p>
@@ -87,7 +91,7 @@
       </label>
       <label class="check" id="pw-remember-row" hidden>
         <input type="checkbox" name="remember">
-        <span>Trust this computer in this browser: connect with one click from now on</span>
+        <span>Trust this browser to reconnect without asking for the access password.</span>
       </label>
       <p class="error" id="pw-error" role="alert"></p>
       <div class="row end">
@@ -97,9 +101,9 @@
     </form>
   </dialog>
 
-  <dialog id="dlg-settings">
+  <dialog id="dlg-settings" aria-labelledby="settings-title">
     <div class="settings">
-      <h3>Account</h3>
+      <h3 id="settings-title">Account settings</h3>
       <p class="muted" id="settings-email"></p>
 
       <h4>Two-step verification</h4>
@@ -112,22 +116,22 @@
         <code id="totp-secret" class="secret"></code>
         <a id="totp-uri" class="small">Open in authenticator app</a>
         <div class="row">
-          <input name="code" inputmode="numeric" maxlength="7" placeholder="6 digits" autocomplete="off">
+          <input name="code" inputmode="numeric" maxlength="7" aria-label="Authenticator code" placeholder="6 digits" autocomplete="off">
           <button class="btn primary" type="submit">Turn on</button>
         </div>
       </form>
       <form id="totp-on" hidden novalidate>
         <p class="ok">Two-step verification is on.</p>
         <div class="row">
-          <input name="password" type="password" placeholder="Password to turn off" autocomplete="current-password">
+          <input name="password" type="password" aria-label="Password to turn off two-step verification" placeholder="Password to turn off" autocomplete="current-password">
           <button class="btn danger" type="submit">Turn off</button>
         </div>
       </form>
 
       <h4>Change password</h4>
       <form id="pass-form" novalidate>
-        <input name="current" type="password" placeholder="Current password" autocomplete="current-password">
-        <input name="next" type="password" placeholder="New password (10+ characters)" autocomplete="new-password">
+        <input name="current" type="password" aria-label="Current password" placeholder="Current password" autocomplete="current-password">
+        <input name="next" type="password" aria-label="New password" placeholder="New password (10+ characters)" autocomplete="new-password">
         <button class="btn" type="submit">Change password</button>
       </form>
 
@@ -137,7 +141,7 @@
   </dialog>
 
   <!-- ───────────── remote viewer ───────────── -->
-  <div id="viewer" hidden>
+  <div id="viewer" role="region" aria-label="Remote session" hidden>
     <div class="bar" id="bar">
       <div class="bar-left">
         <span class="dot" id="v-dot"></span>
@@ -145,28 +149,28 @@
         <span class="muted small" id="v-stats"></span>
       </div>
       <div class="bar-right">
-        <select id="v-screen" title="Monitor" hidden></select>
-        <select id="v-quality" title="Quality">
+        <select id="v-screen" aria-label="Monitor" title="Monitor" hidden></select>
+        <select id="v-quality" aria-label="Quality" title="Quality">
           <option value="balanced">Balanced</option>
           <option value="sharp">Sharp text</option>
           <option value="smooth">Smooth motion</option>
           <option value="low">Low bandwidth</option>
         </select>
-        <select id="v-keys" title="Send keys">
+        <select id="v-keys" aria-label="Send keys" title="Send keys">
           <option value="">Send keys…</option>
         </select>
-        <button class="btn sm" id="v-clip" title="Type your clipboard into the remote computer's clipboard">Send clipboard</button>
-        <button class="btn sm" id="v-send" title="Send a file to the remote computer">Send file</button>
-        <button class="btn sm" id="v-pull" title="Pick a file on the remote computer and download it here">Get file</button>
+        <button class="btn sm" id="v-clip" aria-label="Send clipboard" title="Type your clipboard into the remote computer's clipboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14h8" /> <path d="M16 4h2a2 2 0 0 1 2 2v2.37" /> <path d="m17 17 3-3-3-3" /> <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37" /> <rect x="8" y="2" width="8" height="4" rx="1" /></svg><span>Send clipboard</span></button>
+        <button class="btn sm" id="v-send" aria-label="Send file" title="Send a file to the remote computer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 12v6" /> <path d="m15 15-3-3-3 3" /></svg><span>Send file</span></button>
+        <button class="btn sm" id="v-pull" aria-label="Get file" title="Pick a file on the remote computer and download it here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 18v-6" /> <path d="m9 15 3 3 3-3" /></svg><span>Get file</span></button>
         <button class="btn sm" id="v-full">Full screen</button>
-        <button class="btn sm danger" id="v-end">Disconnect</button>
+        <button class="btn sm danger" id="v-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 5 3-3" /> <path d="m2 22 3-3" /> <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" /> <path d="M7.5 13.5 10 11" /> <path d="M10.5 16.5 13 14" /> <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z" /></svg>Disconnect</button>
       </div>
     </div>
     <div class="stage" id="stage" tabindex="0">
       <video id="video" autoplay playsinline muted></video>
       <div class="overlay" id="v-overlay">
-        <div class="spinner"></div>
-        <p id="v-status">Connecting…</p>
+        <div class="spinner"><img src="/mark.svg" width="26" height="26" alt=""></div>
+        <p id="v-status" role="status">Connecting…</p>
         <button class="btn" id="v-cancel">Cancel</button>
       </div>
     </div>
