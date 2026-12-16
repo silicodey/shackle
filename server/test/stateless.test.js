@@ -58,3 +58,32 @@ test('owner comes from the environment and devices survive a database wipe', asy
   assert.equal((await hello(deviceId, deviceToken)).deviceOk, false);
   await stop(p);
 });
+
+test('a removed computer cannot restore itself from its signed token', async () => {
+  const p = await boot();
+  try {
+    const base = `http://127.0.0.1:${PORT}`;
+    const enroll = await fetch(`${base}/api/enroll`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: env.OWNER_EMAIL, password: env.OWNER_PASSWORD, name: 'Old laptop', platform: 'win32' }),
+    });
+    const { deviceId, deviceToken } = await enroll.json();
+    assert.equal((await hello(deviceId, deviceToken)).deviceOk, true);
+
+    const login = await fetch(`${base}/api/login`, {
+      method: 'POST', headers: { 'content-type': 'application/json', origin: base },
+      body: JSON.stringify({ email: env.OWNER_EMAIL, password: env.OWNER_PASSWORD }),
+    });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const del = await fetch(`${base}/api/devices/${deviceId}`, { method: 'DELETE', headers: { cookie, origin: base } });
+    assert.equal(del.status, 200);
+
+    const again = await hello(deviceId, deviceToken);
+    assert.equal(again.deviceOk, false);
+    assert.equal(again.deviceError, 'unknown_device');
+    const { devices } = await (await fetch(`${base}/api/devices`, { headers: { cookie } })).json();
+    assert.equal(devices.length, 0);
+  } finally {
+    await stop(p);
+  }
+});

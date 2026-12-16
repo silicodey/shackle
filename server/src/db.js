@@ -40,6 +40,8 @@ export function openDb(dataDir) {
       detail TEXT
     );
     CREATE INDEX IF NOT EXISTS audit_user ON audit(user_id, id DESC);
+    -- Removed computers: a signed device token for one of these is never accepted again.
+    CREATE TABLE IF NOT EXISTS revoked_devices (id TEXT PRIMARY KEY, revoked_at INTEGER NOT NULL);
   `);
 
   const q = (sql) => db.prepare(sql);
@@ -64,6 +66,8 @@ export function openDb(dataDir) {
     devRename: q('UPDATE devices SET name = ? WHERE id = ? AND user_id = ?'),
     devDelete: q('DELETE FROM devices WHERE id = ? AND user_id = ?'),
     devSeen: q('UPDATE devices SET last_seen = ? WHERE id = ?'),
+    revokedAdd: q('INSERT INTO revoked_devices(id, revoked_at) VALUES(?, ?) ON CONFLICT(id) DO NOTHING'),
+    revokedHas: q('SELECT 1 AS x FROM revoked_devices WHERE id = ?'),
     auditInsert: q('INSERT INTO audit(ts, user_id, event, detail) VALUES(?, ?, ?, ?)'),
     auditList: q('SELECT ts, event, detail FROM audit WHERE user_id = ? ORDER BY id DESC LIMIT 100'),
     auditTrim: q('DELETE FROM audit WHERE id < (SELECT MAX(id) FROM audit) - 5000'),

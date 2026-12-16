@@ -263,7 +263,7 @@ async function handleApi(req, res, url) {
     const body = await readJson(req);
     const user = await authenticate(req, body);
     let id;
-    do id = randomDigits(9); while (s.devGet.get(id));
+    do id = randomDigits(9); while (s.devGet.get(id) || s.revokedHas.get(id));
     const name = cleanName(body.name);
     const platform = ['win32', 'darwin', 'linux'].includes(body.platform) ? body.platform : 'unknown';
     const token = cfg.secretKey ? signDeviceToken(id, user.email, name, platform) : randomToken(32);
@@ -363,6 +363,8 @@ async function handleApi(req, res, url) {
   if (dev && req.method === 'DELETE') {
     const r = s.devDelete.run(dev[1], user.id);
     if (!r.changes) throw fail(404, 'not_found');
+    // Remember the removal, so the computer cannot restore itself from its signed token.
+    s.revokedAdd.run(dev[1], now());
     audit(user.id, 'device_removed', dev[1]);
     const host = deviceHosts.get(dev[1]);
     if (host) {
@@ -494,8 +496,9 @@ function handleHostMessage(host, msg) {
       if (msg.deviceId && msg.token) {
         let row = s.devGet.get(String(msg.deviceId));
         if (!row) {
-          // Database was reset: accept a validly signed token and restore the device record.
-          const t = readDeviceToken(msg.token);
+          // Database was reset: accept a validly signed token and restore the device record,
+          // unless the owner removed this computer.
+          const t = s.revokedHas.get(String(msg.deviceId)) ? null : readDeviceToken(msg.token);
           const owner = t && t.id === String(msg.deviceId) && /^\d{9}$/.test(t.id) ? s.userByEmail.get(t.email) : null;
           if (owner) {
             s.devInsert.run(t.id, owner.id, t.name, t.platform, sha256(String(msg.token)), now());

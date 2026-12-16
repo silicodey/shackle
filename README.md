@@ -69,7 +69,7 @@ The `Dockerfile` in the repository root builds just the server. Connect the repo
 
 ### Free hosting (Render free plan)
 
-`render.yaml` deploys the server on Render's free plan: open `https://dashboard.render.com/blueprint/new?repo=https://github.com/silicodey/shackle` and fill in `OWNER_EMAIL` and `OWNER_PASSWORD`. The free plan has no persistent disk, so in this mode the owner account is recreated from those two values at every start, and enrolled computers re-register themselves with tokens signed by `SECRET_KEY`. Consequences: two-step verification, password changes, renames, the activity log and device removals are forgotten whenever the service restarts, and there is no TURN relay. Good for trying Shackle, not for production.
+`render.yaml` deploys the server on Render's free plan: open `https://dashboard.render.com/blueprint/new?repo=https://github.com/silicodey/shackle` and fill in `OWNER_EMAIL` and `OWNER_PASSWORD`. The free plan has no persistent disk, so in this mode the owner account is recreated from those two values at every start, and enrolled computers re-register themselves with tokens signed by `SECRET_KEY`. Consequences: two-step verification, password changes, renames, the activity log and device removals are forgotten whenever the service restarts (a removed computer can come back after a restart, because the list of removals is lost too; on a server with storage, removal is permanent), and there is no TURN relay. Good for trying Shackle, not for production.
 
 ### With Docker on your own server (includes the TURN relay)
 
