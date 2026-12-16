@@ -1,11 +1,15 @@
-// Renders brand/og.html to site/og.png (1200x630). Needs Playwright with a Chromium; set CHROME to its path if needed.
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import path from 'node:path';
-const here = path.dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(import.meta.url)('playwright');
-const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
-await p.goto(pathToFileURL(path.join(here, 'og.html')).href);
-await p.screenshot({ path: path.join(here, '..', 'site', 'og.png') });
-await b.close();
+// From the repository root run node brand/render-og.mjs to rebuild site/og.png.
+import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+
+const file = path => fileURLToPath(new URL('../' + path, import.meta.url));
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await page.route('http://localhost/**', route => {
+  const path = new URL(route.request().url()).pathname.slice(1);
+  return route.fulfill({ path: file(path) });
+});
+await page.goto('http://localhost/brand/og.html');
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: file('site/og.png') });
+await browser.close();

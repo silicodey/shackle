@@ -60,7 +60,7 @@
       gtag('event', 'app_download', {
         file_name: file,
         download_os: FILES[file],
-        placement: a.id === 'dl-main' ? 'main_button' : a.classList.contains('dl-main') ? 'closing_button' : 'alt_link',
+        placement: a.dataset.placement || (a.classList.contains('dl-main') ? 'closing_button' : 'alt_link'),
         visitor_platform: platform()
       });
     } else if (file === 'SHA256SUMS.txt') {
@@ -107,19 +107,23 @@
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Analytics choice');
     var p = document.createElement('p');
-    p.textContent = 'May we count this visit with Google Analytics? It sets a cookie and tells us how many people visit and download. The Shackle app itself is never tracked.';
+    p.textContent = 'Allow Google Analytics cookies to count visits and downloads? The app itself is never tracked.';
     var actions = document.createElement('div');
     actions.className = 'consent-actions';
     actions.appendChild(button('Decline', 'consent-btn', false));
     actions.appendChild(button('Allow', 'consent-btn yes', true));
     bar.appendChild(p);
     bar.appendChild(actions);
-    document.body.appendChild(bar);
+    document.getElementById('consent-slot').appendChild(bar);
   }
 
   var settings = document.getElementById('analytics-settings');
   if (!GA_ID) { var wrap = document.getElementById('analytics-settings-wrap'); if (wrap) wrap.hidden = true; return; }
-  if (settings) settings.addEventListener('click', ask);
+  if (settings) settings.addEventListener('click', function () {
+    ask();
+    document.getElementById('analytics-choice').appendChild(bar);
+    bar.querySelector('button').focus();
+  });
 
   var optedOut = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   var choice = read();
