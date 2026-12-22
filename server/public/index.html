@@ -21,7 +21,7 @@
           <label id="f-code" hidden>Setup code
             <input name="code" autocomplete="off" spellcheck="false" placeholder="Printed in the server log">
           </label>
-          <label>Email
+          <label id="f-email">Email
             <input name="email" placeholder="you@example.com" type="email" autocomplete="username" required>
           </label>
           <label>Password
@@ -43,12 +43,35 @@
     <header class="top">
       <div class="brand"><img src="/mark.svg" alt="" width="28" height="28">Shackle</div>
       <nav>
+        <button class="link" id="open-users" hidden>Users</button>
         <button class="link" id="open-settings" title="Account settings"><span id="me"></span><span class="sr-only">Account settings</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg></button>
         <button class="link" id="logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg>Sign out</button>
       </nav>
     </header>
 
-    <main class="page">
+    <main class="page" id="page-users" hidden>
+      <section>
+        <div class="section-head">
+          <h1>Users</h1>
+          <span class="muted" id="user-count"></span>
+          <button class="btn sm" id="close-users">Back to computers</button>
+        </div>
+        <p class="notice" id="accounts-off" hidden>Invitations are off because this server may lose its data when it restarts, and other people's accounts with it. Move it to a server with permanent storage, then set <b>USER_ACCOUNTS</b> to <b>1</b>.</p>
+        <form id="invite-form" novalidate>
+          <label>Who is it for?<input name="note" maxlength="64" autocomplete="off" placeholder="Name, only you see it"></label>
+          <button class="btn primary" type="submit">Create invite link</button>
+        </form>
+        <p class="muted small">Each person gets a private list of computers. You see their email, how many computers they linked and when they last signed in, but not the computers themselves.</p>
+        <p class="error" id="users-msg" role="status"></p>
+        <ul id="users" class="people"></ul>
+      </section>
+      <section id="invites-section" hidden>
+        <div class="section-head"><h2>Waiting invitations</h2></div>
+        <ul id="invites" class="people"></ul>
+      </section>
+    </main>
+
+    <main class="page" id="page-home">
       <section class="join">
         <div>
           <h1>Join a support session</h1>
@@ -82,6 +105,31 @@
   </div>
 
   <!-- ───────────── dialogs ───────────── -->
+  <dialog id="dlg-link" aria-labelledby="link-title">
+    <h3 id="link-title">Invite link</h3>
+    <p class="muted" id="link-sub"></p>
+    <code class="secret" id="link-url"></code>
+    <div class="row end">
+      <button class="btn" type="button" data-close>Close</button>
+      <button class="btn primary" type="button" id="link-copy">Copy link</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-reset" aria-labelledby="reset-title">
+    <form method="dialog" id="reset-form">
+      <h3 id="reset-title">Reset password</h3>
+      <p class="muted" id="reset-sub"></p>
+      <label class="check">
+        <input type="checkbox" name="totp">
+        <span>They also lost their authenticator app: turn off two-step verification.</span>
+      </label>
+      <div class="row end">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Create reset link</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-rename" aria-labelledby="rename-title">
     <form method="dialog" id="rename-form">
       <h3 id="rename-title">Rename computer</h3>
@@ -146,6 +194,15 @@
         <input name="current" type="password" aria-label="Current password" placeholder="Current password" autocomplete="current-password">
         <input name="next" type="password" aria-label="New password" placeholder="New password (10+ characters)" autocomplete="new-password">
         <button class="btn" type="submit">Change password</button>
+      </form>
+
+      <form id="delete-form" hidden novalidate>
+        <h4>Delete account</h4>
+        <p class="muted">Removes your account, your linked computers and your activity from this server. This cannot be undone.</p>
+        <div class="row">
+          <input name="password" type="password" aria-label="Password to delete your account" placeholder="Your password" autocomplete="current-password">
+          <button class="btn danger" type="submit">Delete my account</button>
+        </div>
       </form>
 
       <p class="error" id="settings-msg" role="status"></p>

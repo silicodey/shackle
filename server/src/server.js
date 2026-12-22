@@ -30,7 +30,11 @@ const cfg = {
   ownerEmail: (process.env.OWNER_EMAIL || '').trim(),
   ownerPassword: process.env.OWNER_PASSWORD || '',
   secretKey: process.env.SECRET_KEY || '',
+  userAccounts: false,
 };
+// Accounts for other people need storage that survives restarts. Hosting that recreates the owner
+// from the environment usually has none, so there they stay off unless switched on explicitly.
+cfg.userAccounts = process.env.USER_ACCOUNTS ? process.env.USER_ACCOUNTS === '1' : !cfg.ownerPassword;
 
 // A guessable TURN secret lets anyone mint relay credentials: refuse to start with one.
 if (cfg.turnUrls.length && (cfg.turnSecret.length < 16 || cfg.turnSecret === 'change-me')) {
@@ -54,7 +58,7 @@ if (needsSetup() && cfg.ownerEmail && cfg.ownerPassword) {
   if (!isEmail(cfg.ownerEmail) || cfg.ownerPassword.length < 10) {
     console.error('OWNER_EMAIL must be an email address and OWNER_PASSWORD at least 10 characters. Ignoring both.');
   } else {
-    s.userInsert.run(cfg.ownerEmail, await hashPassword(cfg.ownerPassword), now());
+    s.userInsert.run(cfg.ownerEmail, await hashPassword(cfg.ownerPassword), now(), 1);
     console.log(`Owner account ${cfg.ownerEmail} created from OWNER_EMAIL / OWNER_PASSWORD.`);
   }
 }
@@ -145,7 +149,7 @@ function sessionUser(req) {
   const row = s.sessGet.get(sha256(token));
   if (!row || row.expires_at < now()) return null;
   const user = s.userById.get(row.user_id);
-  return user ? { user, tokenHash: row.token_hash } : null;
+  return user && !user.blocked ? { user, tokenHash: row.token_hash } : null;
 }
 
 function setSessionCookie(req, res, userId) {
@@ -155,6 +159,12 @@ function setSessionCookie(req, res, userId) {
   const flags = [`${COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${maxAge}`];
   if (isSecure(req)) flags.push('Secure');
   res.setHeader('Set-Cookie', flags.join('; '));
+}
+
+function signIn(req, res, user) {
+  setSessionCookie(req, res, user.id);
+  s.userSetLogin.run(now(), user.id);
+  s.addressSeen.run(user.id, clientIp(req), now());
 }
 
 function clearSessionCookie(res) {
@@ -221,24 +231,39 @@ const fail = (status, error) => Object.assign(new Error(error), { status, expose
 async function authenticate(req, body) {
   const ip = clientIp(req);
   const email = String(body.email || '').trim();
-  if (!limiter.hit(`login:${ip}`, 30, 15 * 60_000) || !limiter.hit(`login:${email.toLowerCase()}`, 10, 15 * 60_000)) {
+  const pair = `login:${email.toLowerCase()}|${ip}`;
+  const failures = `fail:${email.toLowerCase()}`;
+  if (!limiter.hit(`login:${ip}`, 30, 15 * 60_000) || !limiter.hit(pair, 10, 15 * 60_000)) {
     throw fail(429, 'too_many_attempts');
   }
-  const user = isEmail(email) ? s.userByEmail.get(email) : null;
+  let user = isEmail(email) ? s.userByEmail.get(email) : null;
+  // Guessing spread over many addresses is stopped too, but never from an address this account has
+  // signed in from: otherwise anyone who knows an email could lock its owner out.
+  if (limiter.count(failures) >= 100 && !(user && s.addressKnown.get(user.id, ip))) throw fail(429, 'too_many_attempts');
   // Always run a hash so response time does not reveal whether the account exists.
   const ok = await verifyPassword(String(body.password || ''), user?.pass_hash || DUMMY_HASH);
   if (!user || !ok) {
-    audit(user?.id, 'login_failed', ip);
+    limiter.hit(failures, 100, 15 * 60_000);
+    if (user) audit(user.id, 'login_failed', ip);
     throw fail(401, 'invalid_credentials');
   }
+  // The account may have changed while the password was being checked.
+  const fresh = s.userById.get(user.id);
+  if (!fresh || fresh.pass_hash !== user.pass_hash) throw fail(401, 'invalid_credentials');
+  user = fresh;
+  if (user.blocked) throw fail(403, 'account_blocked');
   if (user.totp_enabled) {
     if (!body.totp) throw fail(401, 'totp_required');
+    // Only someone who already has the password gets here, so this limit is per account.
+    if (limiter.count(`totp:${user.id}`) >= 10) throw fail(429, 'too_many_attempts');
     if (!verifyTotp(user.totp_secret, body.totp)) {
+      limiter.hit(`totp:${user.id}`, 10, 15 * 60_000);
       audit(user.id, 'login_failed_2fa', ip);
       throw fail(401, 'invalid_totp');
     }
+    limiter.clear(`totp:${user.id}`);
   }
-  limiter.clear(`login:${email.toLowerCase()}`);
+  limiter.clear(pair);
   return user;
 }
 
@@ -246,6 +271,133 @@ const DUMMY_HASH = await hashPassword(randomToken(12));
 
 function validPassword(p) {
   return typeof p === 'string' && p.length >= 10 && p.length <= 200;
+}
+
+/* ------------------------------------------------------------------ */
+/* accounts                                                            */
+/* ------------------------------------------------------------------ */
+const INVITE_MS = 7 * 86400_000;
+const RESET_MS = 86400_000;
+
+/** A computer is no longer linked: end its session and tell its app. */
+function unlinkDevice(id) {
+  // Remember the removal, so the computer cannot restore itself from its signed token.
+  s.revokedAdd.run(id, now());
+  const host = deviceHosts.get(id);
+  if (!host) return;
+  deviceHosts.delete(id);
+  if (host.sessionId) endSession(host.sessionId, 'device_removed');
+  host.deviceId = null;
+  host.userId = null;
+  wsSend(host.ws, { type: 'unenrolled' });
+}
+
+/** Signs an account out everywhere: browsers, open viewer connections and sessions it is part of. */
+function signOutEverywhere(userId, reason) {
+  s.sessDelUser.run(userId);
+  for (const sess of [...sessions.values()]) {
+    if (sess.viewer.userId === userId) endSession(sess.id, reason);
+  }
+  for (const ws of wss.clients) if (ws._conn?.role === 'viewer' && ws._conn.userId === userId) ws.close(4003, 'signed out');
+}
+
+function blockUser(user) {
+  s.userSetBlocked.run(1, user.id);
+  s.inviteDelUser.run(user.id);
+  signOutEverywhere(user.id, 'account_blocked');
+  // Its computers stay linked, but cannot be reached until the account is unblocked.
+  for (const [id, host] of [...deviceHosts]) {
+    if (host.userId !== user.id) continue;
+    if (host.sessionId) endSession(host.sessionId, 'account_blocked');
+    deviceHosts.delete(id);
+    host.deviceId = null;
+    host.userId = null;
+    host.blockedUser = user.id;
+  }
+}
+
+function unblockUser(user) {
+  s.userSetBlocked.run(0, user.id);
+  // Its computers reconnect by themselves and are reachable again.
+  for (const ws of wss.clients) if (ws._conn?.blockedUser === user.id) ws.close(4002, 'reconnect');
+}
+
+function deleteUser(user) {
+  signOutEverywhere(user.id, 'account_deleted');
+  for (const d of s.devList.all(user.id)) unlinkDevice(d.id);
+  s.auditDelUser.run(user.id);
+  s.userDelete.run(user.id); // sessions, computers and links go with it
+}
+
+/** Makes a one-time link token. Only its hash is stored. */
+function newLink({ userId = null, note = '', clearTotp = false, ttl }) {
+  const token = randomToken(24);
+  s.inviteInsert.run(sha256(token), userId, note, clearTotp ? 1 : 0, now(), now() + ttl);
+  return { token, expiresAt: now() + ttl };
+}
+
+/** Looks up a one-time link sent by a visitor. */
+function readLink(req, token) {
+  if (!limiter.hit(`link:${clientIp(req)}`, 40, 15 * 60_000)) throw fail(429, 'too_many_attempts');
+  const link = s.inviteGet.get(sha256(String(token || '')), now());
+  if (!link || (!link.user_id && !cfg.userAccounts)) throw fail(404, 'invalid_link');
+  return link;
+}
+
+/** The part of the API only the owner may use. */
+async function handleOwnerApi(req, res, route, owner) {
+  if (route === 'GET /api/users') {
+    return send(res, 200, {
+      enabled: cfg.userAccounts,
+      users: s.userList.all().map((u) => ({
+        id: u.id, email: u.email, isOwner: !!u.is_owner, blocked: !!u.blocked, devices: u.devices, lastLogin: u.last_login,
+      })),
+      invites: s.inviteList.all(now()).map((i) => ({ id: i.id, note: i.note, expiresAt: i.expires_at })),
+    });
+  }
+
+  if (route === 'POST /api/invites') {
+    if (!cfg.userAccounts) throw fail(403, 'accounts_off');
+    const body = await readJson(req);
+    if (s.inviteList.all(now()).length >= 50) throw fail(429, 'too_many_invites');
+    const note = cleanName(body.note, 'Invitation');
+    const link = newLink({ note, ttl: INVITE_MS });
+    audit(owner.id, 'invite_created', note);
+    return send(res, 200, link);
+  }
+
+  const invite = route.match(/^DELETE \/api\/invites\/(\d{1,15})$/);
+  if (invite) {
+    if (!s.inviteDelete.run(Number(invite[1])).changes) throw fail(404, 'not_found');
+    return send(res, 200, { ok: true });
+  }
+
+  const m = route.match(/^(POST|DELETE) \/api\/users\/(\d{1,15})(?:\/(reset|block|unblock))?$/);
+  if (!m || (m[1] === 'DELETE') === !!m[3]) throw fail(404, 'not_found');
+  const target = s.userById.get(Number(m[2]));
+  if (!target) throw fail(404, 'not_found');
+  if (target.is_owner) throw fail(409, 'owner_account');
+
+  if (m[3] === 'reset') {
+    const body = await readJson(req);
+    s.inviteDelUser.run(target.id); // a new link replaces an older one
+    const link = newLink({ userId: target.id, clearTotp: body.clearTotp === true, ttl: RESET_MS });
+    // Shown in that person's own activity list, so a reset can never happen quietly.
+    audit(target.id, 'reset_link_created', 'by the server owner');
+    audit(owner.id, 'reset_link_created', target.email);
+    return send(res, 200, link);
+  }
+  if (m[3] === 'block') {
+    blockUser(target);
+    audit(owner.id, 'user_blocked', target.email);
+  } else if (m[3] === 'unblock') {
+    unblockUser(target);
+    audit(owner.id, 'user_unblocked', target.email);
+  } else {
+    deleteUser(target);
+    audit(owner.id, 'user_deleted', target.email);
+  }
+  return send(res, 200, { ok: true });
 }
 
 /* ------------------------------------------------------------------ */
@@ -260,7 +412,7 @@ async function handleApi(req, res, url) {
     return send(res, 200, {
       version: VERSION,
       needsSetup: needsSetup(),
-      user: sess ? { email: sess.user.email, totpEnabled: !!sess.user.totp_enabled } : null,
+      user: sess ? { email: sess.user.email, totpEnabled: !!sess.user.totp_enabled, isOwner: !!sess.user.is_owner } : null,
     });
   }
 
@@ -289,17 +441,55 @@ async function handleApi(req, res, url) {
     if (!code || !safeEqual(String(body.code || '').trim(), code)) throw fail(403, 'invalid_setup_code');
     if (!isEmail(body.email)) throw fail(400, 'invalid_email');
     if (!validPassword(body.password)) throw fail(400, 'weak_password');
-    const info = s.userInsert.run(body.email.trim(), await hashPassword(body.password), now());
+    const hash = await hashPassword(body.password);
+    if (!needsSetup()) throw fail(409, 'already_set_up'); // someone else finished first
+    const info = s.userInsert.run(body.email.trim(), hash, now(), 1);
     s.metaDel.run('setup_code');
-    audit(Number(info.lastInsertRowid), 'account_created', clientIp(req));
-    setSessionCookie(req, res, Number(info.lastInsertRowid));
+    const owner = s.userById.get(Number(info.lastInsertRowid));
+    audit(owner.id, 'account_created', clientIp(req));
+    signIn(req, res, owner);
     return send(res, 200, { ok: true });
+  }
+
+  // One-time links: what is this link for, and use it.
+  if (route === 'POST /api/link/check') {
+    const link = readLink(req, (await readJson(req)).token);
+    return send(res, 200, link.user_id
+      ? { kind: 'reset', email: s.userById.get(link.user_id).email }
+      : { kind: 'invite' });
+  }
+  if (route === 'POST /api/link/use') {
+    const body = await readJson(req);
+    let link = readLink(req, body.token);
+    if (!validPassword(body.password)) throw fail(400, 'weak_password');
+    const email = String(body.email || '').trim();
+    if (!link.user_id && !isEmail(email)) throw fail(400, 'invalid_email');
+    const hash = await hashPassword(body.password);
+    // From here on nothing waits, so a link cannot be used twice at the same moment.
+    link = s.inviteGet.get(link.token_hash, now());
+    if (!link) throw fail(404, 'invalid_link');
+    if (link.user_id) {
+      s.inviteDelete.run(link.id);
+      s.userSetPass.run(hash, link.user_id);
+      if (link.clear_totp) s.userSetTotp.run(null, 0, link.user_id);
+      signOutEverywhere(link.user_id, 'signed_out');
+      audit(link.user_id, 'password_reset', clientIp(req));
+      return send(res, 200, { ok: true, signedIn: false }); // sign in normally, with 2-step code if on
+    }
+    if (s.userByEmail.get(email)) throw fail(409, 'email_taken');
+    s.inviteDelete.run(link.id);
+    const info = s.userInsert.run(email, hash, now(), 0);
+    const created = s.userById.get(Number(info.lastInsertRowid));
+    audit(created.id, 'account_created', clientIp(req));
+    audit(s.userOwner.get()?.id, 'user_joined', email);
+    signIn(req, res, created);
+    return send(res, 200, { ok: true, signedIn: true });
   }
 
   if (route === 'POST /api/login') {
     const body = await readJson(req);
     const user = await authenticate(req, body);
-    setSessionCookie(req, res, user.id);
+    signIn(req, res, user);
     audit(user.id, 'login', clientIp(req));
     return send(res, 200, { ok: true });
   }
@@ -369,23 +559,28 @@ async function handleApi(req, res, url) {
   if (dev && req.method === 'DELETE') {
     const r = s.devDelete.run(dev[1], user.id);
     if (!r.changes) throw fail(404, 'not_found');
-    // Remember the removal, so the computer cannot restore itself from its signed token.
-    s.revokedAdd.run(dev[1], now());
     audit(user.id, 'device_removed', dev[1]);
-    const host = deviceHosts.get(dev[1]);
-    if (host) {
-      deviceHosts.delete(dev[1]);
-      if (host.sessionId) endSession(host.sessionId, 'device_removed');
-      host.deviceId = null;
-      host.userId = null;
-      wsSend(host.ws, { type: 'unenrolled' });
-    }
+    unlinkDevice(dev[1]);
     return send(res, 200, { ok: true });
   }
 
   if (route === 'GET /api/audit') {
     return send(res, 200, { events: s.auditList.all(user.id) });
   }
+
+  if (route === 'POST /api/account/delete') {
+    const body = await readJson(req);
+    if (user.is_owner) throw fail(409, 'owner_account');
+    if (!limiter.hit(`pw:${user.id}`, 10, 15 * 60_000)) throw fail(429, 'too_many_attempts');
+    if (!(await verifyPassword(String(body.password || ''), user.pass_hash))) throw fail(401, 'invalid_credentials');
+    deleteUser(user);
+    audit(s.userOwner.get()?.id, 'user_left', user.email);
+    clearSessionCookie(res);
+    return send(res, 200, { ok: true });
+  }
+
+  // Everyone else gets the same answer as for an address that does not exist.
+  if (user.is_owner && /^\/api\/(users|invites)(\/|$)/.test(url.pathname)) return handleOwnerApi(req, res, route, user);
 
   throw fail(404, 'not_found');
 }
@@ -548,7 +743,12 @@ function handleHostMessage(host, msg) {
             row = s.devGet.get(t.id);
           }
         }
-        if (row && safeEqual(row.token_hash, sha256(String(msg.token)))) {
+        const valid = row && safeEqual(row.token_hash, sha256(String(msg.token)));
+        if (valid && s.userById.get(row.user_id).blocked) {
+          // Still linked (the app keeps its token), but out of reach until the account is unblocked.
+          deviceError = 'account_blocked';
+          host.blockedUser = row.user_id;
+        } else if (valid) {
           const prev = deviceHosts.get(row.id);
           if (prev && prev !== host) {
             if (prev.sessionId) endSession(prev.sessionId, 'host_replaced');
@@ -722,7 +922,7 @@ function onUpgrade(req, socket, head) {
     const sess = sessionUser(req);
     if (!sess) return deny('401 Unauthorized');
     wss.handleUpgrade(req, socket, head, (ws) => {
-      const viewer = { ws, userId: sess.user.id, email: sess.user.email, sessionId: null, alive: true };
+      const viewer = { ws, role: 'viewer', userId: sess.user.id, email: sess.user.email, sessionId: null, alive: true };
       attach(ws, viewer, handleViewerMessage, () => {
         viewerLeft(viewer);
       });
@@ -797,6 +997,8 @@ setInterval(() => {
 setInterval(() => {
   s.sessPurge.run(now());
   s.auditTrim.run();
+  s.invitePurge.run(now());
+  s.addressPurge.run(now() - 90 * 86400_000);
   for (const [k, t] of tickets) if (t.exp < now()) tickets.delete(k);
   // Drop session requests that were never answered.
   for (const sess of sessions.values()) {

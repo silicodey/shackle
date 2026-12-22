@@ -52,7 +52,7 @@ During a session: live screen, mouse, keyboard, monitor switching, quality prese
 - The access password (unattended) and the one-time password (support) are checked **by the host itself**, over the encrypted peer-to-peer channel. The proof is tied to both ends' encryption certificates, so the server cannot connect to a computer on its own, and a relayed or intercepted connection fails the check.
 - The host proves it knows the password too, so you cannot be silently connected to an impostor.
 - Wrong passwords: 3 tries per connection. Unattended access locks for 10 minutes after 8 failures. Support passwords rotate after 5 failures.
-- Account passwords are stored with scrypt. Optional authenticator-app two-step verification. Sign-in, enrollment and code lookups are rate limited. Session cookies are HttpOnly and SameSite=Strict, and state-changing requests must come from the server's own origin.
+- Account passwords are stored with scrypt. Optional authenticator-app two-step verification. Sign-in, enrollment and code lookups are rate limited, without letting strangers lock an account's owner out of an address they normally use. Session cookies are HttpOnly and SameSite=Strict, and state-changing requests must come from the server's own origin.
 - The host always shows who is connected, in a banner that stays on top, with an End button.
 - Secrets on the host (device token, access-password key) are encrypted with the operating system keychain where available.
 
@@ -67,6 +67,16 @@ Known limits of this design:
 
 The `Dockerfile` in the repository root builds just the server. Connect the repo to the host, attach a persistent volume at `/data`, and generate a public HTTPS domain. The setup code appears in the deploy log. This route has no TURN relay, so connections across strict networks (some mobile and corporate ones) can fail.
 
+### Accounts for other people
+
+The first account is the owner. On the web page, the owner's **Users** screen creates invite links that work once and expire after 7 days. Whoever opens one chooses an email and password and gets a private list of computers. The owner can also create a password-reset link (24 hours), block an account, or delete it.
+
+- No account can see or connect to another's computers, the owner's included. The owner sees each person's email, number of linked computers and last sign-in.
+- Whoever runs the server is still trusted with accounts: a reset link lets its holder into that account's web page. It appears in that person's activity list, and connecting still needs each computer's own access password, which the server never has.
+- Blocking signs a person out and cuts off their computers until unblocked. Deleting removes the account, its computers and its activity.
+- Links carry their code after the `#`, so it does not reach server or proxy logs, and only a hash is stored.
+- Invitations are off when `OWNER_PASSWORD` is set, because such servers usually lose their data on restart. With permanent storage, set `USER_ACCOUNTS=1`.
+
 ### Free hosting (Render free plan)
 
 `render.yaml` deploys the server on Render's free plan: open `https://dashboard.render.com/blueprint/new?repo=https://github.com/silicodey/shackle` and fill in `OWNER_EMAIL` and `OWNER_PASSWORD`. The free plan has no persistent disk, so in this mode the owner account is recreated from those two values at every start, and enrolled computers re-register themselves with tokens signed by `SECRET_KEY`. Consequences: two-step verification, password changes, renames, the activity log and device removals are forgotten whenever the service restarts (a removed computer can come back after a restart, because the list of removals is lost too; on a server with storage, removal is permanent), and there is no TURN relay. Good for trying Shackle, not for production.
@@ -75,7 +85,7 @@ The `Dockerfile` in the repository root builds just the server. Connect the repo
 
 To keep everything across restarts on Render, move the service off the free plan and give it a disk:
 in the service's settings choose a paid instance type, add a disk mounted at `/data`, and set
-`DATA_DIR` to `/data`. Keep `SECRET_KEY` as it is (enrolled computers depend on it). The owner
+`DATA_DIR` to `/data`. Set `USER_ACCOUNTS` to `1` if you want to invite other people. Keep `SECRET_KEY` as it is (enrolled computers depend on it). The owner
 account then persists normally; `OWNER_EMAIL` and `OWNER_PASSWORD` only create it on an empty disk.
 Render cannot run the TURN relay, so connections from strict networks can still fail; the Docker
 setup below includes one.
@@ -111,6 +121,7 @@ Server settings (environment variables):
 | `PORT`, `HOST` | `8080`, `0.0.0.0` | Listen address |
 | `DATA_DIR` | `server/data` | Database location |
 | `PUBLIC_URL` | none | Public address, e.g. `https://remote.example.com` |
+| `USER_ACCOUNTS` | on, unless `OWNER_PASSWORD` is set | `1` or `0`: whether the owner can invite other people |
 | `TRUST_PROXY` | `0` (off) | Number of reverse proxies in front of the server (`1` for Caddy or a single managed proxy). The client address is taken that many entries from the right of `X-Forwarded-For` |
 | `STUN_URLS` | Google public STUN | Comma-separated; empty string disables |
 | `TURN_URLS`, `TURN_SECRET` | none | Your coturn relay and its shared secret |
@@ -182,7 +193,7 @@ The end-to-end test drives the real host app and a real Chrome viewer through se
 - Ctrl+Alt+Del and Win+L cannot be sent (Windows blocks synthetic versions of both).
 - Keys are sent by physical position, so the remote computer's keyboard layout decides which character appears.
 - No audio, no session recording, no auto-update. A session that is running survives the server restarting or either side losing its connection to the server (the picture and controls go directly between the two computers), but not a break in the direct connection itself.
-- One viewer per computer at a time. One owner account is created at setup; there is no user-management screen yet.
+- One viewer per computer at a time. New people join by invitation only; there is no public sign-up and the server sends no email.
 
 ## Roadmap to a product
 
@@ -190,4 +201,4 @@ The end-to-end test drives the real host app and a real Chrome viewer through se
 2. Code signing: Windows certificate, Apple Developer ID and notarization.
 3. System service for login screen, lock screen and UAC.
 4. PAKE-based password handshake; optional per-device approval of new browsers.
-5. Auto-update, user management, audio, automatic reconnect.
+5. Auto-update, public sign-up, audio, automatic reconnect.

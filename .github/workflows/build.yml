@@ -25,6 +25,8 @@ jobs:
         working-directory: host
       - run: npm test
         working-directory: server
+      - name: User accounts (server + browser)
+        run: CHROME=/usr/bin/google-chrome node test/accounts.mjs
       - name: End-to-end (server + host + browser)
         run: xvfb-run -a -s "-screen 0 1280x800x24" node test/e2e.mjs
 

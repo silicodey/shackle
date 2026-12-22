@@ -13,6 +13,11 @@ const MESSAGES = {
   invalid_setup_code: 'That setup code is not right. It is printed in the server log.',
   invalid_email: 'Enter a valid email address.',
   weak_password: 'Use a password of at least 10 characters.',
+  account_blocked: 'This account is blocked. Ask the person who runs this server.',
+  invalid_link: 'This link has expired or was already used. Ask for a new one.',
+  email_taken: 'That email already has an account here. Sign in instead.',
+  accounts_off: 'Invitations are switched off on this server.',
+  too_many_invites: 'There are already 50 waiting invitations. Cancel some first.',
   not_signed_in: 'Your session expired. Sign in again.',
   bad_origin: 'This page was opened from an unexpected address. Check PUBLIC_URL on the server.',
 };
@@ -48,7 +53,35 @@ function h(tag, props = {}, ...children) {
 const state = { user: null, needsSetup: false, devices: [], inSession: false, trusted: new Set() };
 
 /* ───────────── auth ───────────── */
+// Invitations and password resets arrive as /#link=…: the part after # never reaches server logs.
+const LINK = /^#link=([\w-]{20,})$/.exec(location.hash)?.[1] || null;
+
+async function showLink() {
+  $('app').hidden = true;
+  $('auth').hidden = false;
+  const form = $('auth-form');
+  try {
+    state.link = await api('POST', '/api/link/check', { token: LINK });
+  } catch (err) {
+    form.hidden = true;
+    $('auth-title').textContent = 'This link does not work';
+    $('auth-sub').textContent = say(err.code);
+    return;
+  }
+  const reset = state.link.kind === 'reset';
+  $('auth-title').textContent = reset ? 'Choose a new password' : 'Create your account';
+  $('auth-sub').textContent = reset ? `For ${state.link.email}. At least 10 characters.`
+    : 'You have been invited. Your computers stay private to you. Use a password of at least 10 characters.';
+  $('f-email').hidden = reset;
+  form.elements.password.autocomplete = 'new-password';
+  $('auth-submit').textContent = reset ? 'Save password' : 'Create account';
+  form.elements[reset ? 'password' : 'email'].focus();
+}
+// Opening a link while the page is already open only changes the part after #.
+window.addEventListener('hashchange', () => /^#link=/.test(location.hash) && location.reload());
+
 async function boot() {
+  if (LINK) return showLink();
   const s = await api('GET', '/api/state');
   state.user = s.user;
   state.needsSetup = s.needsSetup;
@@ -72,7 +105,10 @@ $('auth-form').addEventListener('submit', async (e) => {
   $('auth-error').textContent = '';
   btn.disabled = true;
   try {
-    if (state.needsSetup) {
+    if (LINK) {
+      await api('POST', '/api/link/use', { token: LINK, email: f.email.value, password: f.password.value });
+      history.replaceState(null, '', '/');
+    } else if (state.needsSetup) {
       await api('POST', '/api/setup', { code: f.code.value, email: f.email.value, password: f.password.value });
     } else {
       await api('POST', '/api/login', { email: f.email.value, password: f.password.value, totp: f.totp.value || undefined });
@@ -94,6 +130,7 @@ function showApp() {
   $('auth').hidden = true;
   $('app').hidden = false;
   $('me').textContent = state.user.email;
+  $('open-users').hidden = !state.user.isOwner;
   refresh();
   setInterval(() => !state.inSession && !document.hidden && refresh(), 5000);
   document.addEventListener('visibilitychange', () => !document.hidden && !state.inSession && refresh());
@@ -173,6 +210,8 @@ const EVENT_LABEL = {
   login: 'Signed in', login_failed: 'Failed sign-in', login_failed_2fa: 'Failed 2-step code',
   account_created: 'Account created', device_enrolled: 'Computer added', device_removed: 'Computer removed',
   session_started: 'Session started', session_ended: 'Session ended', password_changed: 'Password changed',
+  invite_created: 'Invitation created', user_joined: 'Person joined', user_left: 'Person left', user_deleted: 'Account deleted',
+  user_blocked: 'Account blocked', user_unblocked: 'Account unblocked', reset_link_created: 'Reset link created', password_reset: 'Password reset',
   '2fa_enabled': '2-step verification on', '2fa_disabled': '2-step verification off',
 };
 
@@ -286,6 +325,91 @@ $('join-form').elements.code.addEventListener('input', (e) => {
 /* ───────────── settings ───────────── */
 for (const btn of document.querySelectorAll('[data-close]')) btn.addEventListener('click', () => btn.closest('dialog').close());
 
+/* ───────────── users (owner only) ───────────── */
+function showUsers(on) {
+  $('page-users').hidden = !on;
+  $('page-home').hidden = on;
+  window.scrollTo(0, 0);
+  if (on) refreshUsers(); else refresh();
+}
+$('open-users').addEventListener('click', () => showUsers(true));
+$('close-users').addEventListener('click', () => showUsers(false));
+
+function showLinkDialog(token, title, sub) {
+  $('link-title').textContent = title;
+  $('link-sub').textContent = sub;
+  $('link-url').textContent = `${location.origin}/#link=${token}`;
+  $('link-copy').textContent = 'Copy link';
+  $('dlg-link').showModal();
+}
+$('link-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('link-url').textContent);
+    $('link-copy').textContent = 'Copied';
+  } catch {
+    getSelection().selectAllChildren($('link-url')); // no clipboard access: select it for Ctrl+C
+  }
+});
+
+async function usersAct(fn) {
+  $('users-msg').textContent = '';
+  try { await fn(); } catch (err) { $('users-msg').textContent = say(err.code); }
+  refreshUsers();
+}
+
+function askReset(u) {
+  const dlg = $('dlg-reset');
+  const form = $('reset-form');
+  $('reset-sub').textContent = `Makes a link for ${u.email} to choose a new password. Their old password keeps working until they use it. This appears in their activity list.`;
+  form.elements.totp.checked = false;
+  form.onsubmit = () => usersAct(async () => {
+    const { token } = await api('POST', `/api/users/${u.id}/reset`, { clearTotp: form.elements.totp.checked });
+    showLinkDialog(token, 'Reset link', `Send this to ${u.email}. It works once and expires after 24 hours. It is shown only now.`);
+  });
+  dlg.showModal();
+}
+
+async function refreshUsers() {
+  let data;
+  try { data = await api('GET', '/api/users'); } catch (err) { $('users-msg').textContent = say(err.code); return; }
+  const { enabled, users, invites } = data;
+  $('accounts-off').hidden = enabled;
+  $('invite-form').hidden = !enabled;
+  $('user-count').textContent = users.length === 1 ? '1 account' : `${users.length} accounts`;
+  $('users').replaceChildren(...users.map((u) => h('li', {},
+    h('div', {},
+      h('div', { class: 'person' }, u.email,
+        u.isOwner ? h('span', { class: 'badge' }, 'Owner') : null,
+        u.blocked ? h('span', { class: 'badge bad' }, 'Blocked') : null),
+      h('div', { class: 'muted small' },
+        `${u.devices} ${u.devices === 1 ? 'computer' : 'computers'} · ${u.lastLogin ? `signed in ${ago(u.lastLogin)}` : 'not signed in yet'}`)),
+    u.isOwner ? null : h('div', { class: 'person-actions' },
+      h('button', { class: 'btn sm', onclick: () => askReset(u) }, 'Reset password'),
+      h('button', { class: 'btn sm', onclick: () => {
+        if (!u.blocked && !confirm(`Block ${u.email}? They are signed out and their computers cannot be reached until you unblock them.`)) return;
+        usersAct(() => api('POST', `/api/users/${u.id}/${u.blocked ? 'unblock' : 'block'}`, {}));
+      } }, u.blocked ? 'Unblock' : 'Block'),
+      h('button', { class: 'btn sm danger', onclick: () => {
+        if (!confirm(`Delete ${u.email}? Their account, linked computers and activity are removed. This cannot be undone.`)) return;
+        usersAct(() => api('DELETE', `/api/users/${u.id}`));
+      } }, 'Delete')))));
+  $('invites-section').hidden = !invites.length;
+  $('invites').replaceChildren(...invites.map((i) => h('li', {},
+    h('div', {},
+      h('div', { class: 'person' }, i.note),
+      h('div', { class: 'muted small' }, `Expires ${new Date(i.expiresAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}`)),
+    h('div', { class: 'person-actions' },
+      h('button', { class: 'btn sm danger', onclick: () => usersAct(() => api('DELETE', `/api/invites/${i.id}`)) }, 'Cancel')))));
+}
+$('invite-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  usersAct(async () => {
+    const { token } = await api('POST', '/api/invites', { note: e.target.elements.note.value });
+    e.target.reset();
+    showLinkDialog(token, 'Invite link', 'Send this to the person you are inviting. It works once and expires after 7 days. It is shown only now.');
+  });
+});
+
 function renderTotp() {
   $('totp-off').hidden = state.user.totpEnabled;
   $('totp-on').hidden = !state.user.totpEnabled;
@@ -299,6 +423,7 @@ const note = (text, ok = false) => {
 
 $('open-settings').addEventListener('click', () => {
   $('settings-email').textContent = state.user.email;
+  $('delete-form').hidden = state.user.isOwner;
   note('');
   renderTotp();
   $('dlg-settings').showModal();
@@ -334,6 +459,15 @@ $('totp-on').addEventListener('submit', async (e) => {
     e.target.reset();
     renderTotp();
     note('Two-step verification is off.', true);
+  } catch (err) { note(say(err.code)); }
+});
+$('delete-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!confirm('Delete your account and unlink all your computers? This cannot be undone.')) return;
+  try {
+    await api('POST', '/api/account/delete', { password: e.target.elements.password.value });
+    for (const id of await trustedIds(state.user.email)) await forgetTrusted(state.user.email, id);
+    location.reload();
   } catch (err) { note(say(err.code)); }
 });
 $('pass-form').addEventListener('submit', async (e) => {

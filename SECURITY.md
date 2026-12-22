@@ -36,7 +36,8 @@ To report a vulnerability, open a private security advisory on the GitHub reposi
 | Desktop app | Context isolation and sandbox on every window, no Node access in pages, navigation and new windows blocked, the viewer page runs in a separate storage partition with a permission allowlist, secrets stored with the OS keychain where available |
 | File transfer | File names sanitised, saved only to Downloads/Shackle, never overwritten or executed, size enforced |
 | Dependencies | Server: one dependency (`ws`), no known advisories. App: `npm audit` reports a moderate advisory in an image-parsing library pulled in by the input library; Shackle never calls that code path |
-| Automated tests | 21 end-to-end checks on Linux, including the hardening above |
+| Accounts | Invitation only. Tests try to list, rename, remove and connect to another account's computers, and to use the owner's functions without being the owner; all are refused |
+| Automated tests | Server, browser and end-to-end checks on Linux, including the hardening above |
 
 ## Known limitations
 

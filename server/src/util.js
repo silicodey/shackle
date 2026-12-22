@@ -109,6 +109,11 @@ export class RateLimiter {
     e.count += 1;
     return e.count <= limit;
   }
+  /** attempts counted so far in the current window, without adding one */
+  count(key) {
+    const e = this.map.get(key);
+    return e && e.reset >= Date.now() ? e.count : 0;
+  }
   clear(key) {
     this.map.delete(key);
   }

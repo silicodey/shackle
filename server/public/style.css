@@ -303,3 +303,25 @@ label.check input { width: 17px; height: 17px; flex: none; margin: 2px 0 0; }
 
 #viewer.touch-ui .toasts { top: calc(10px + env(safe-area-inset-top)); bottom: auto; left: 10px; right: 10px; max-width: 520px; margin: 0 auto; }
 #viewer.touch-ui .toast { background: rgba(12, 21, 38, 0.94); }
+
+/* users (owner only) */
+#page-users .section-head .btn { margin-left: auto; }
+#invite-form { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+#invite-form label { flex: 1; max-width: 380px; margin: 0; }
+.notice { border: 1px solid #e8b75b66; background: #e8b75b12; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 14px; }
+.people { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.people li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; }
+.people li + li { border-top: 1px solid var(--line); }
+.person { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 550; overflow-wrap: anywhere; }
+.person-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge.bad { color: var(--danger); border-color: var(--danger); }
+#delete-form { margin-top: 6px; }
+#user-count { white-space: nowrap; }
+#link-sub { margin: 6px 0 16px; }
+#dlg-link .row.end { margin-top: 20px; }
+@media (max-width: 560px) {
+  #invite-form { flex-direction: column; align-items: stretch; }
+  #invite-form label { max-width: none; }
+  .top nav #open-users { width: auto; padding-inline: 8px; }
+  #user-count { display: none; }
+}
