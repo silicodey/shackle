@@ -111,6 +111,9 @@ async function refresh() {
   }
 }
 
+// Set when the dashboard is opened from the desktop app: the computer it is running on.
+const SELF = new URLSearchParams(location.search).get('self');
+
 const PLATFORM = { win32: 'Windows', darwin: 'macOS', linux: 'Linux', unknown: 'Computer' };
 
 function monitorIcon() {
@@ -154,9 +157,10 @@ function renderDevices() {
               d.online ? (d.busy ? 'In a session' : 'Online') : `Offline · seen ${ago(d.lastSeen)}`,
               ` · ${PLATFORM[d.platform] || 'Computer'}`),
             h('div', { class: 'device-meta mono' }, formatCode(d.id),
-              state.trusted.has(d.id) ? h('span', { class: 'badge', title: 'This browser connects without asking for the access password' }, 'Trusted') : null))),
+              state.trusted.has(d.id) ? h('span', { class: 'badge', title: 'This browser connects without asking for the access password' }, 'Trusted') : null,
+              d.id === SELF ? h('span', { class: 'badge' }, 'This computer') : null))),
         h('div', { class: 'device-actions' },
-          h('button', { class: 'btn primary', disabled: !d.online || d.busy, onclick: () => connectDevice(d) }, 'Connect'),
+          h('button', { class: 'btn primary', disabled: !d.online || d.busy || d.id === SELF, onclick: () => connectDevice(d) }, 'Connect'),
           h('button', { class: 'btn', title: 'Rename', onclick: () => renameDevice(d) }, 'Rename'),
           state.trusted.has(d.id)
             ? h('button', { class: 'btn', title: 'Ask for the access password again in this browser', onclick: () => untrust(d) }, 'Forget')
@@ -183,8 +187,21 @@ function renderActivity(events) {
   );
 }
 
+function askName(current) {
+  return new Promise((resolve) => {
+    const dlg = $('dlg-rename');
+    const form = $('rename-form');
+    form.elements.name.value = current;
+    let result = null;
+    form.onsubmit = () => { result = form.elements.name.value.trim(); };
+    dlg.onclose = () => resolve(result);
+    dlg.showModal();
+    form.elements.name.select();
+  });
+}
+
 async function renameDevice(d) {
-  const name = prompt('Name for this computer', d.name);
+  const name = await askName(d.name);
   if (!name || name.trim() === d.name) return;
   await api('PATCH', `/api/devices/${d.id}`, { name }).catch(() => {});
   refresh();

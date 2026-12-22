@@ -19,10 +19,15 @@ async function act(name, payload, msgId) {
   return res;
 }
 
-for (const b of document.querySelectorAll('.nav')) {
+$('my-computers').addEventListener('click', async () => {
+  msg('computers-msg', '');
+  await act('openComputers', null, 'computers-msg');
+});
+
+for (const b of document.querySelectorAll('.nav[data-tab]')) {
   b.addEventListener('click', () => {
     document.querySelector('main').scrollTop = 0;
-    for (const n of document.querySelectorAll('.nav')) {
+    for (const n of document.querySelectorAll('.nav[data-tab]')) {
       n.classList.toggle('on', n === b);
       if (n === b) n.setAttribute('aria-current', 'page');
       else n.removeAttribute('aria-current');
@@ -177,7 +182,7 @@ $('access').addEventListener('submit', async (e) => {
   const res = await act('setAccessPassword', { password: e.target.elements.password.value }, 'access-msg');
   if (res.ok) {
     e.target.reset();
-    msg('access-msg', 'Access password saved. You will need it each time you connect.', true);
+    msg('access-msg', 'Access password saved. Connect from My computers and choose to trust this device for one-click access.', true);
   }
 });
 

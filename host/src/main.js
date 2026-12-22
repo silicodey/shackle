@@ -264,6 +264,7 @@ function onSessionChange(session) {
     saveHistory();
   }
   if (session && !was) {
+    closeDashboard();
     showIndicator(session);
     lastClip = clipboard.readText();
     clipTimer = setInterval(() => {
@@ -518,12 +519,12 @@ function requestTicket() {
   });
 }
 const viewerWins = new Set();
-function openViewer(code, ticket) {
+/** A window showing pages from your own server: no preload, no Node access, its own storage partition. */
+function serverWindow(partition) {
   const origin = new URL(cfg.serverUrl).origin;
   const win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 640, minHeight: 420, title: 'Shackle', backgroundColor: '#050810', autoHideMenuBar: true,
-    // Remote page from your own server: no preload, no Node access, its own storage partition.
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition: 'viewer', backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition, backgroundThrottling: false },
   });
   win.setMenuBarVisibility(false);
   const ses = win.webContents.session;
@@ -531,10 +532,33 @@ function openViewer(code, ticket) {
   ses.setPermissionRequestHandler((wc, permission, cb) => cb(new URL(wc.getURL()).origin === origin && allowed.has(permission)));
   ses.setPermissionCheckHandler((wc, permission, requestingOrigin) => requestingOrigin === origin && allowed.has(permission));
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.loadURL(`${cfg.serverUrl}/connect.html?code=${code}&ticket=${encodeURIComponent(ticket)}`);
+  // Moving between your own server's pages is fine; anywhere else is not.
+  win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== origin) e.preventDefault(); });
   viewerWins.add(win);
   win.on('closed', () => viewerWins.delete(win));
+  return win;
+}
+
+function openViewer(code, ticket) {
+  serverWindow('viewer').loadURL(`${cfg.serverUrl}/connect.html?code=${code}&ticket=${encodeURIComponent(ticket)}`);
+}
+
+// "My computers": your dashboard inside the app. The partition is kept on disk, so you stay signed
+// in and computers you trusted connect with one click.
+let dashboardWin = null;
+function openDashboard() {
+  if (dashboardWin && !dashboardWin.isDestroyed()) {
+    if (dashboardWin.isMinimized()) dashboardWin.restore();
+    dashboardWin.focus();
+    return;
+  }
+  dashboardWin = serverWindow('persist:dashboard');
+  const self = cfg.device ? `?self=${encodeURIComponent(cfg.device.id)}` : '';
+  dashboardWin.loadURL(`${cfg.serverUrl}/${self}`);
+}
+function closeDashboard() {
+  if (dashboardWin && !dashboardWin.isDestroyed()) dashboardWin.destroy();
+  dashboardWin = null;
 }
 
 ipcMain.handle('engine:clear-device', (e) => {
@@ -566,6 +590,7 @@ const actions = {
     const next = normalizeServerUrl(url);
     if (next === cfg.serverUrl) return;
     cfg.serverUrl = next;
+    closeDashboard();
     cfg.device = null; // a device identity belongs to one server
     saveConfig();
     engineWin?.webContents.reload();
@@ -625,6 +650,10 @@ const actions = {
     const ticket = await requestTicket();
     if (!ticket) throw new Error('The server did not answer. Try again in a moment.');
     openViewer(id, ticket);
+  },
+  async openComputers() {
+    if (!cfg.serverUrl) throw new Error('Set the server address first.');
+    openDashboard();
   },
   async newCode() {
     engineWin?.webContents.send('engine:new-code');

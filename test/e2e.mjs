@@ -708,6 +708,82 @@ try {
     await page.waitForFunction(() => !document.querySelector('.device .badge'));
   });
 
+  await step('My computers: inside another app, trust once, then one click even after a restart', async () => {
+    const launch = () => electron.launch({
+      executablePath: require(path.join(root, 'host', 'node_modules', 'electron')),
+      args: ['.', '--no-sandbox'],
+      cwd: path.join(root, 'host'),
+      env: {
+        ...process.env, SHACKLE_SERVER_URL: URL, SHACKLE_USER_DATA: path.join(tmp, 'host3'),
+        SHACKLE_TEST_FILE: path.join(tmp, 'state3.json'), NODE_OPTIONS: '',
+      },
+    });
+    const open = async (other) => {
+      let p = null;
+      for (let i = 0; i < 100 && !p; i++) {
+        p = other.windows().find((w) => w.url().endsWith('panel.html')) || null;
+        if (!p) await sleep(100);
+      }
+      assert(p, 'second app did not open');
+      const [win] = await Promise.all([other.waitForEvent('window'), p.click('#my-computers')]);
+      return win;
+    };
+    let other = await launch();
+    try {
+      let win = await open(other);
+      await win.waitForSelector('#auth:not([hidden])');
+      await win.fill('input[name=email]', EMAIL);
+      await win.fill('#auth input[name=password]', PASSWORD);
+      await win.click('#auth-submit');
+      await win.waitForSelector('.device.online .btn.primary:not([disabled])');
+      await win.click('.device .btn.primary');
+      await win.fill('#dlg-password input[name=password]', `${ACCESS}-new`);
+      await win.check('#dlg-password input[name=remember]');
+      await win.click('#dlg-password button[type=submit]');
+      await win.waitForSelector('#stage.live', { timeout: 30_000 });
+      await win.click('#v-end');
+      await win.waitForSelector('.device .badge');
+      await panel.waitForSelector('#session', { state: 'hidden' });
+
+      await other.close();
+      other = await launch();
+      win = await open(other);
+      await win.waitForSelector('.device .badge');
+      await win.waitForSelector('.device.online .btn.primary:not([disabled])');
+      await win.click('.device .btn.primary');
+      await win.waitForSelector('#stage.live', { timeout: 30_000 });
+      assert(!(await win.isVisible('#dlg-password')), 'password was asked again');
+      await win.click('#v-end');
+      await panel.waitForSelector('#session', { state: 'hidden' });
+    } finally {
+      await other.close().catch(() => {});
+    }
+  });
+
+  await step('My computers: marks this computer, and closes when someone connects to it', async () => {
+    const [own] = await Promise.all([app.waitForEvent('window'), panel.click('#my-computers')]);
+    await own.waitForSelector('#auth:not([hidden])');
+    await own.fill('input[name=email]', EMAIL);
+    await own.fill('#auth input[name=password]', PASSWORD);
+    await own.click('#auth-submit');
+    await own.waitForSelector('.device .badge');
+    assert((await own.textContent('.device .badge')) === 'This computer', 'own computer not marked');
+    assert(await own.isDisabled('.device .btn.primary'), 'can connect to itself');
+
+    await page.waitForSelector('.device.online .btn.primary:not([disabled])');
+    const closed = own.waitForEvent('close');
+    await page.click('.device .btn.primary');
+    await page.fill('#dlg-password input[name=password]', `${ACCESS}-new`);
+    await page.click('#dlg-password button[type=submit]');
+    await live();
+    await closed;
+    const r = await panel.evaluate(() => window.shackle.action('openComputers'));
+    assert(r.ok === false, 'My computers opened while someone was connected');
+    await page.click('#v-end');
+    await page.waitForSelector('#viewer', { state: 'hidden' });
+    await panel.waitForSelector('#session', { state: 'hidden' });
+  });
+
   await step('removing the device on the server unenrolls the host', async () => {
     page.once('dialog', (d) => d.accept());
     await page.click('.device .btn.danger');

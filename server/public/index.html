@@ -82,6 +82,19 @@
   </div>
 
   <!-- ───────────── dialogs ───────────── -->
+  <dialog id="dlg-rename" aria-labelledby="rename-title">
+    <form method="dialog" id="rename-form">
+      <h3 id="rename-title">Rename computer</h3>
+      <label><span>Name for this computer</span>
+        <input name="name" maxlength="64" autocomplete="off" required>
+      </label>
+      <div class="row end">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-password" aria-labelledby="pw-title">
     <form method="dialog" id="pw-form">
       <h3 id="pw-title">Connect</h3>
