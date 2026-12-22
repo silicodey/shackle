@@ -4,6 +4,20 @@ Free, open-source remote desktop for Windows and Mac. Install it on two computer
 
 Downloads and the landing page: https://shackle.silicode.co · Security notes: [SECURITY.md](SECURITY.md) · Licence: MIT
 
+## Get started
+
+**Use it now.** [Download Shackle](https://github.com/silicodey/shackle/releases/latest) for Windows or Mac on both computers. On one, type the ID and password shown on the other. No account needed. The installers are not signed yet, so see [First launch](#first-launch) for the warning you will get.
+
+**Run your own server.** On an Ubuntu or Debian server with a web address pointing to it:
+
+```sh
+git clone https://github.com/silicodey/shackle.git && cd shackle && sudo ./install.sh
+```
+
+The installer sets up the server, HTTPS and the relay, and shows a code to create your account. Then enter your address in the app under **Settings > Connection server**.
+
+**[Step-by-step guide](SELF-HOSTING.md)**, including [a ready-made text for an AI assistant](SELF-HOSTING.md#let-an-ai-assistant-do-it) that sets it up with you.
+
 ## What is in this repository
 
 | Folder | What it is |
@@ -14,6 +28,7 @@ Downloads and the landing page: https://shackle.silicode.co · Security notes: [
 | `site/` | The landing page (static; deploy the folder to Cloudflare Pages). |
 | `brand/` | Logo sources. |
 | `test/e2e.mjs` | End-to-end test: real server, real host app, real Chrome. |
+| `install.sh` | Sets up your own server on Ubuntu or Debian. Guide: [SELF-HOSTING.md](SELF-HOSTING.md). |
 | `docker-compose.yml` | Server + automatic HTTPS (Caddy) + TURN relay (coturn). |
 | `.github/workflows/build.yml` | Runs the tests and builds the Windows installer and macOS disk image. |
 
@@ -92,7 +107,9 @@ setup below includes one.
 
 ### With Docker on your own server (recommended: includes the TURN relay)
 
-Needs a Linux server with a public IP and a DNS name pointing at it. Open ports 80, 443, 3478 (TCP+UDP) and 49160-49200 (UDP).
+Run `sudo ./install.sh` and follow [SELF-HOSTING.md](SELF-HOSTING.md). It also covers updates, backups and common problems.
+
+To do it by hand instead, you need Docker, a DNS name pointing at the server, and open ports 80, 443, 3478 (TCP+UDP) and 49160-49200 (UDP):
 
 ```sh
 cp .env.example .env      # fill in DOMAIN, PUBLIC_IP, TURN_SECRET

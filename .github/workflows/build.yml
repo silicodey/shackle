@@ -25,6 +25,8 @@ jobs:
         working-directory: host
       - run: npm test
         working-directory: server
+      - name: Server installer (syntax and common mistakes)
+        run: shellcheck install.sh
       - name: User accounts (server + browser)
         run: CHROME=/usr/bin/google-chrome node test/accounts.mjs
       - name: End-to-end (server + host + browser)
