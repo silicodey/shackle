@@ -2,7 +2,7 @@
 
 Free, open-source remote desktop for Windows and Mac. Install it on two computers and connect with an ID and password, or run your own server and reach your machines from any browser. No session limits, no licence checks.
 
-Downloads and the landing page: https://shackle.silicode.co · Security notes: [SECURITY.md](SECURITY.md) · Licence: MIT
+Website and downloads: https://shackle.silicode.co · Security notes: [SECURITY.md](SECURITY.md) · Licence: MIT
 
 ## Get started
 
@@ -25,7 +25,7 @@ The installer sets up the server, HTTPS and the relay, and shows a code to creat
 | `server/` | Node.js server: accounts, device list, connection setup (signaling), and the web client it serves. One dependency (`ws`), SQLite storage built into Node. |
 | `server/public/` | The browser client: dashboard and remote viewer. Plain HTML/CSS/JS, no build step. |
 | `host/` | The installable app (Electron) for the computer being controlled. Captures the screen, applies mouse and keyboard input. |
-| `site/` | The landing page (static; deploy the folder to Cloudflare Pages). |
+| `site/` | The Shackle website. |
 | `brand/` | Logo sources. |
 | `test/e2e.mjs` | End-to-end test: real server, real host app, real Chrome. |
 | `install.sh` | Sets up your own server on Ubuntu or Debian. Guide: [SELF-HOSTING.md](SELF-HOSTING.md). |
@@ -51,7 +51,7 @@ Three ways to connect:
 - **Unattended access.** Install the host on your own computer, sign it in to your account once, set an access password. It then appears under "Your computers" in the web client whenever it is on. The first time you connect, tick **Trust this computer in this browser**; from then on Connect opens the session with one click, no password and no prompt on that computer. The browser keeps only a non-extractable key (never the password), the computer still checks it itself, and changing the access password on the computer revokes every trusted browser. Use **Forget** on the computer's card to stop trusting it in one browser. The desktop app has the same list under **My computers**: sign in once, trust a computer once, and it stays one click away. That window closes, and cannot be opened, while someone is connected to the computer you are using.
 - **Support session.** The other person opens the host app and reads you the 9-digit ID and one-time password. They get an Allow/Decline prompt before you connect. The ID and password change after every session.
 
-- **From a phone or any browser.** Open `https://your-server/connect.html` (on the public server, the main button of the landing page does this on a phone), type the computer's ID and password, and the person there clicks Allow. No app or account needed. The host app on the computer needs version 1.3.0 or newer for typing from a phone.
+- **From a phone or any browser.** Open `https://your-server/connect.html`, or https://shackle.onrender.com/connect.html on the public server, type the computer's ID and password, and the person there clicks Allow. No app or account needed. The host app on the computer needs version 1.3.0 or newer for typing from a phone.
 
 On a phone or tablet the picture fills the screen and a small dock floats over it: keyboard, right-click, mouse mode, fit to screen and a menu with the other tools. Two mouse modes:
 
@@ -157,31 +157,6 @@ To run from source: `cd host && npm ci && npm start`.
 
 - **Windows:** SmartScreen warns about an unknown publisher because the installer is not code signed. Choose "More info" then "Run anyway".
 - **macOS:** right-click the app and choose Open the first time (it is ad-hoc signed, not notarized). Then grant **Screen Recording** and **Accessibility** when the app asks, and reopen it. macOS asks again after each new build until the app is signed with a Developer ID.
-
-## Landing page and branding
-
-Deploy `site/` directly as the Cloudflare Pages output directory. No bundler or CDN is required. To preview locally, run `python3 -m http.server 3000 --directory site`. The download links follow the latest GitHub release.
-
-The two identical open links in [the Shackle mark](brand/mark.svg) form an S when one turns 180 degrees. They represent the two devices in a session. The gap between them represents the choice to allow a connection.
-
-After `npm ci`, run these commands from the repository root with Playwright Chromium installed. To use an existing Chrome or Chromium executable, set `CHROME` to its path.
-
-- `node brand/render.mjs` generates the application, tray and web icons from `brand/mark.svg`.
-- `node brand/sync-ui.mjs` copies the shared styles from `server/public/ui.css` to the desktop app and bundles the site's font, artwork and licences with both clients. Run it after changing those files.
-- `node test/interface.mjs` checks both clients with sample data and no network access. Add `--screenshot` to refresh [the desktop preview](site/app.png).
-- `node brand/render-og.mjs` captures the social share image from `brand/og.html`.
-- `node test/site.mjs` checks navigation, downloads, consent, responsive layout, reduced motion and the JavaScript-free fallback against local files with the site's content security policy.
-
-The page serves [GSAP 3.15.1](https://gsap.com/standard-license), [Lenis 1.3.31](https://lenis.darkroom.engineering/) and [Inter](https://rsms.me/inter/) locally. The animated connection adapts [Magic UI's Animated Beam](https://magicui.design/docs/components/animated-beam) to SVG and GSAP. The icon sprite uses [Lucide](https://lucide.dev/) and GitHub and Apple marks from [Simple Icons](https://simpleicons.org/). Third-party assets retain their respective licences in `site/vendor/` and the GSAP distribution header.
-
-## Landing page analytics
-
-`site/analytics.js` adds Google Analytics 4 to the landing page only; the app, the server and the web client have no analytics. Set `GA_ID` at the top of that file to your measurement ID (`G-...`) to turn it on. While it is empty nothing is loaded and no banner is shown.
-
-- Visitors are asked first. Nothing is requested from Google and no cookie is set until they click Allow. Browsers sending Global Privacy Control or Do Not Track are treated as a decline. The footer link lets a visitor change their choice.
-- GA4 reports page views, unique visitors, referrer, country, device and outbound clicks by itself.
-- Download clicks are sent as the event `app_download` with the parameters `download_os` (`windows`, `mac-arm64`, `mac-x64`), `file_name`, `placement` (`main_button`, `closing_button` or `alt_link`) and `visitor_platform`. Checksum clicks are sent as `checksums_click`. To break reports down by those parameters, register them under Admin > Custom definitions in GA4.
-- These are clicks by visitors who allowed analytics, not completed downloads. The exact number of installer downloads is the `download_count` of each file in the GitHub Releases API (`https://api.github.com/repos/silicodey/shackle/releases`).
 
 ## Tests
 
